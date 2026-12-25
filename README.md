@@ -77,3 +77,9 @@ Las partidas anteriores conservan equipo, inventario y progreso. Si la posición
 El comando de pruebas recorre las 32 combinaciones de decisiones y comprueba ambos desenlaces con un equipo de nivel alto para aislar la lógica de la historia. También verifica las rutas a cada punto de interés y los desafíos de cada capítulo, incluidos los intentos incorrectos. Tres recorridos con distintos iniciales completan las 48 entradas y comprueban el guardado de las 25 familias. Son pruebas del motor con el navegador simulado. La presentación y los controles se comprueban por separado.
 
 Las pruebas también verifican el aislamiento de las tres partidas, la reanudación de combates, los intercambios con la reserva, el cobro único de encargos y las cinco revanchas con un equipo de nivel máximo.
+
+## Animaciones de criaturas
+
+Entrá en **Atlas** y elegí una especie registrada. Su ficha permite ensayar el golpe, la guardia, la reacción al daño, el talento y la técnica elemental. Las demostraciones no consumen energía ni modifican la partida.
+
+Las 48 especies usan ritmos, gestos y articulaciones propios sobre los sprites originales. Las evoluciones cambian la forma de moverse y comparten el efecto de talento de su familia. Los detalles pequeños, como chispas o burbujas, aparecen en las vistas grandes. Activá **Movimiento reducido** en Opciones para mantener las criaturas quietas y omitir los efectos.
