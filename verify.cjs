@@ -256,4 +256,39 @@ for(let z=0;z<5;z++){
 }
 assert.equal(s.marks.length,90);assert.equal(visits,225)
 console.log('15 mapas ·',landCount,'casillas conectadas ·',visits,'destinos · cámaras, migración, campamentos y muelles OK')
+assert.equal(motions.length,species.length)
+assert.equal(anchors.length,species.length)
+assert.equal(new Set(motions.map(m=>m[4])).size,48)
+assert.equal(motifs.length,25)
+let transforms=0
+const context=new Proxy({},{get:(g,key)=>(...values)=>{
+ for(let v of values)if(typeof v==='number')assert(Number.isFinite(v),String(key))
+ if(key==='rotate')transforms++
+}})
+sheets.push(...[0,1,2].map(()=>({naturalWidth:416})))
+s.dex=species.map((_,i)=>i)
+const priorSave=JSON.stringify(s)
+reduced=false
+const samples=new Set()
+for(let i=0;i<48;i++){
+ detail=i;go('entry')
+ samples.add(JSON.stringify([.12,.46,.79].map(t=>pose(i,t))))
+ for(let action of ['guard','strike','special','hurt','talent']){
+ demonstration(action)
+ for(let u of [.08,.31,.59,.81,1]){
+ articulated(context,i,120,95,112,i%2===0,tick+u,action,u)
+ if(action!=='hurt')effect(context,i,action,u,100,140,270,80)
+ studio(tick+u)
+ }
+ }
+}
+assert.equal(samples.size,48)
+assert.equal(JSON.stringify(s),priorSave)
+assert(transforms>0)
+reduced=true
+const countBefore=transforms
+articulated(context,6,0,0,96,false,1,'talent',.4)
+effect(context,6,'talent',.4,12,30,90,80)
+assert.equal(transforms,countBefore)
+console.log('48 animaciones, 25 talentos, 240 demostraciones, movimiento reducido y partida sin cambios OK')
 `)
