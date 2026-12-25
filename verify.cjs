@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const stub={parentNode:{style:{}},getContext:()=>new Proxy({},{get:()=>()=>{}})}
+const stub={style:{},parentNode:{style:{}},getContext:()=>new Proxy({},{get:()=>()=>{}})}
 const document={getElementById:()=>stub,createElement:()=>stub,querySelectorAll:()=>[]}
 const window={scrollTo(){}},localStorage={data:new Map(),setItem(k,v){this.data.set(k,v)},getItem(k){return this.data.get(k)}},setInterval=()=>{}
 const game=require('fs').readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0]
@@ -182,7 +182,7 @@ for(let i=0;i<10;i++){
  let before=s.coins;claim(i);claim(i);assert.equal(before+50,s.coins)
 }
 for(let p of ['options','guide','honors','letter','rival','arrange','jobs'])go(p)
-zoom=true;go('map');moveTo(...route(...sites[1])[0]);paint(.07)
+zoom=true;go('map');pressDirection("d",2);advanceWalk(.07);releaseDirection("d");paint(.07)
 s.charm=2
 for(let i=0;i<5;i++){
  rematch(i);assert.equal(b.queue.length,6)
@@ -230,7 +230,7 @@ for(let z=0;z<5;z++){
  }
  window.onkeydown({key:'Escape'});assert(!path.length)
  for(let i of [9,10,11]){
- ;[s.x,s.y]=sites[i];lastTile=null
+ ;[s.x,s.y]=sites[i];clearOffset()
  let money=s.coins
  interact();assert(found(i));interact()
  assert.equal(s.coins,money+(i===11?80:0))
@@ -291,69 +291,73 @@ articulated(context,6,0,0,96,false,1,'talent',.4)
 effect(context,6,'talent',.4,12,30,90,80)
 assert.equal(transforms,countBefore)
 console.log('48 animaciones, 25 talentos, 240 demostraciones, movimiento reducido y partida sin cambios OK')
-// Input and rendering should agree on arrival regardless of display refresh.
-reduced=false
-Math.random=()=>.99
-const keyDown=(key,repeat=false)=>window.onkeydown({key,repeat,preventDefault(){}})
-const keyUp=key=>window.onkeyup({key})
-function walkFixture(){
+// Free movement and input tests
+reduced=false;Math.random=()=>.99
+const down=key=>window.onkeydown({key})
+const up=key=>window.onkeyup({key})
+function arena(){
  start(0);runMode=false;zoom=false
- // A flat clearing for exact motion tests, independent of terrain generation.
- for(let y=14;y<=24;y++)for(let x=7;x<=26;x++)tiles[y][x]=2
+ for(let y=9;y<=29;y++)for(let x=3;x<=25;x++)tiles[y][x]=2
 }
+const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-6,actual+' vs '+expected)
 for(let fps of [30,60,90,120,144]){
- walkFixture();keyDown('ArrowRight')
- let oldX=camera()[0]
- for(let i=0;i<fps;i++){
- if(i%4===0)keyDown('ArrowRight',true)
- advanceWalk(1/fps)
- const px=camera()[0]
- assert(Math.abs(px-oldX-20/.194/fps)<1e-6)
- oldX=px
- }
- assert.equal(s.x,15)
- keyUp('ArrowRight');advanceWalk(.2)
- assert(!motion);assert.equal(s.x,16)
+ arena();down('d');down('w')
+ for(let k=0;k<fps;k++)advanceWalk(1/fps)
+ near(posX(),10+5.3*Math.SQRT1_2);near(posY(),19-5.3*Math.SQRT1_2)
+ up('w');up('d');const p=[posX(),posY()]
+ advanceWalk(.25);assert.deepEqual([posX(),posY()],p)
+ down('a');advanceWalk(.01);near(posX(),p[0]-.053)
+ up('a');down('s');down('Shift');advanceWalk(.01);near(posY(),p[1]+.084)
+ stopInput();advanceWalk(.02);assert(!motion)
+ const restored=read(JSON.stringify(s))
+ near(restored.x+restored.ox,posX());near(restored.y+restored.oy,posY())
 }
-walkFixture()
-keyDown('D');keyUp('D')
-advanceWalk(.097)
-assert.equal(s.x,10);assert.equal(camera()[0],220)
-keyDown('w');keyUp('w')
-advanceWalk(.098);assert.equal(s.x,11);assert.equal(face,1)
-advanceWalk(.2);assert.equal(s.y,18);assert(!motion)
-keyDown('Shift');keyDown('s');assert.equal(motion.duration,.116)
-stopInput();advanceWalk(.3);assert(!motion);assert.equal(s.y,19)
-tiles[19][12]=0;keyDown('d');advanceWalk(.3)
-assert(!motion);assert.equal(s.x,11);assert.equal(face,2);keyUp('d')
-walkFixture();const rect7={left:30,top:10,width:150,height:150}
-for(const [x,y,d] of [[105,15,1],[35,85,3],[175,85,2],[105,155,0],[105,85,null]])assert.equal(pointDirection(x,y,rect7),d)
-stub.getBoundingClientRect=()=>rect7
-padPointer=8
-steer({pointerId:8,clientX:175,clientY:85});advanceWalk(.09)
-steer({pointerId:8,clientX:105,clientY:15});advanceWalk(.14)
-assert.equal(face,1);assert(motion)
-steer({pointerId:8,clientX:105,clientY:85});advanceWalk(.25)
-assert(!motion);assert.deepEqual([s.x,s.y],[11,18])
-walkFixture();reach(20,19);advanceWalk(.07);reach(12,17)
-for(let i=0;i<60;i++)advanceWalk(1/60)
-assert.deepEqual([s.x,s.y],[12,17]);assert(!motion)
-reach(24,17);advanceWalk(.05);keyDown('Escape');advanceWalk(.24)
-assert.equal(s.x,13);assert(!motion)
-keyDown('s');go('plan');assert(!motion);assert(!heldKeys.size)
-go('map');advanceWalk(.1);assert.equal(s.y,17)
-walkFixture();sites[9]=[12,19];keyDown('d');keyUp('d');advanceWalk(.2)
-assert.equal(targetSite(),9);assert(!found(9));keyDown('z');assert(found(9))
-walkFixture();sites[9]=[11,19];reach(11,19);advanceWalk(.1)
-assert(!found(9));advanceWalk(.04);assert(found(9));assert(!motion)
+arena()
+down('d');advanceWalk(.035);up('d');advanceWalk(.25)
+near(posX(),10.1855);near(camera()[0],213.71)
+down('a');advanceWalk(.035);near(posX(),10);stopInput()
+for(let y=10;y<29;y++)tiles[y][11]=0
+down('d');down('s')
+for(let n=0;n<60;n++)advanceWalk(1/60)
+assert(posX()<=10.34);assert(posY()>22);assert(canStand(posX(),posY()))
+stopInput()
+assert.deepEqual(analog(2,0,40),[0,0])
+near(Math.hypot(...analog(50,50,40)),1)
+assert(analog(18,0,40)[0]<.5)
+arena()
+const surface={getBoundingClientRect:()=>({width:120,height:120,left:0,top:0}),setPointerCapture(){}}
+const touch=(x,y)=>({pointerId:1,clientX:x,clientY:y,button:0,preventDefault(){}})
+bindStick(surface,false);surface.onpointerdown(touch(119,60))
+advanceWalk(.04);near(posX(),10+.212)
+surface.onpointermove(touch(60,110));advanceWalk(.03);near(posY(),19+.159)
+surface.onpointercancel(touch(60,110));advanceWalk(.2);near(posY(),19+.159)
+bindStick(surface,true);surface.onpointerdown(touch(40,40));surface.onpointermove(touch(43,41));assert(!skipClick)
+surface.onpointermove(touch(95,95));assert(skipClick);assert(axisX>0&&axisY>0)
+surface.onpointerup(touch(95,95));assert(!stick);skipClick=false
+reach(19,19);advanceWalk(.05);const stopped=posX();down('Escape');advanceWalk(.04);near(posX(),stopped)
+reach(19,19);advanceWalk(.05);down('a');assert(!path.length);up('a')
+arena();sites[9]=[11,20];down('z');assert(!found(9));down('s');advanceWalk(.1);up('s');down('z');assert(found(9))
 start(0);s.wins=5;s.decisions.fill(1)
 for(let z=0;z<5;z++){
  travel(z)
  for(let d=0;d<3;d++){
- enter(d);const [x,y]=sites[11];reach(x,y)
- for(let n=0;n<300&&(motion||path.length);n++)advanceWalk(.05)
- assert.deepEqual([s.x,s.y],[x,y]);assert(found(11));assert.equal(page,'map')
+ enter(d)
+ for(let i=0;i<sites.length;i++){
+ const [a,b]=sites[i]
+ let points=route(a,b)
+ path=points;autoAim=null
+ while(path.length){
+ const goal=nextAim()
+ assert(goal.drop>0)
+ for(let k=1;k<=40;k++)assert(canStand(posX()+(goal.x-posX())*k/40,posY()+(goal.y-posY())*k/40))
+ s.x=goal.x;s.y=goal.y;path.splice(0,goal.drop)
+ }
+ assert.deepEqual([s.x,s.y],[a,b])
+ }
+ reach(...sites[11])
+ for(let n=0;n<300&&path.length;n++)advanceWalk(.05)
+ assert.deepEqual([s.x,s.y],sites[11]);assert(found(11));assert.equal(page,'map')
  }
 }
-console.log('Movimiento 30–144 Hz, giro en cola, carrera, cruceta, colisiones, cancelación y llegada en 15 mapas OK')
+console.log('Control libre, diagonales, frenado inmediato, palanca, arrastre, colisiones, guardado y 225 rutas OK')
 `)
