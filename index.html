@@ -30,10 +30,22 @@ b,strong{color:#ffda88}h2,p{margin:6px 0}h2{font-size:20px}
 #panel .row{text-align:left}.row>*{flex:1}.row canvas{max-width:80px}
 @media(min-width:740px){main{max-width:min(850px,99vh)}.pad{display:none}}
 @media(max-width:550px){body{font-size:14px}button,.box{padding:8px 4px}small,#status{font-size:11px}header{font-size:12px}.hud{font-size:11px;width:46%;padding:4px 6px}#msg{padding:10px}.grid,nav{gap:6px}h2{font-size:17px}}
+button{transition:background .15s,border-color .15s}
+#sea{outline:2px solid #467178;box-shadow:0 12px 36px #0004}
+header{letter-spacing:1px}#audio{font:13px system-ui;padding:4px 8px}
+#msg{line-height:1.45}#overlay{pointer-events:none}
+.crest{color:#ffdd91;font:bold 13px monospace;letter-spacing:2px;margin:16px 0 8px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}
+.choices button{padding:7px}.signal{font-size:27px;padding:5px}
+#panel .banner{background:linear-gradient(130deg,#255364,#282d50);padding:18px;margin:10px auto}
+#panel .banner p{max-width:490px;margin:12px auto}
+.pic{filter:drop-shadow(0 6px 0 #07152255)}
+@media(min-width:760px){main{max-width:min(820px,83vh)}}
+@media(max-width:420px){#status{max-width:44%;text-align:right}header{letter-spacing:0}.pad{grid-template-columns:repeat(3,62px)}.pad button{height:42px}}
 </style>
-<main><header>✦ CALA LUMBRE<div id=status></div></header>
+<main><header>✦ CALA LUMBRE<button id=audio aria-label="Activar efecto de ataque">♪ OFF</button><div id=status></div></header>
 <section><canvas id=sea width=380 height=240></canvas><div id=overlay></div></section>
-<div id=panel></div><input hidden type=file id=file accept=".json"></main>
+<div aria-live=polite id=panel></div><input hidden type=file id=file accept=".json"></main>
 <script>
 'use strict'
 const $=id=>document.getElementById(id), sea=$('sea'), c=sea.getContext('2d'),panel=$('panel')
@@ -66,7 +78,17 @@ function sprite(i){
  const o=(...p)=>oval(g,...p),p=(...q)=>poly(g,...q),r=(...q)=>rect(g,...q)
  function ball(x,y,w,h,col=u,s=d){o(x,y,w,h,ink);o(x,y,w-2,h-2,s);o(x,y-2,w-3,h-4,col)}
  function leaf(x,y,b,z,col=u){p(ink,x-5,y,x-6,y-7,b,z,x+6,y-6,x+4,y+2);p(col,x-3,y,x-4,y-6,b,z+4,x+4,y-5,x+2,y)}
- if(e){for(let j of [-1,1]){p(ink,32+j*9,45,32+j*30,36,32+j*24,33,32+j*31,13,32+j*7,26);p(d,32+j*10,42,32+j*26,36,32+j*20,33,32+j*28,18,32+j*9,28);p(cream,32+j*12,36,32+j*24,23,32+j*17,35)}}
+ if(e){
+ u=['#ff9b38','#b4e957','#79f4de','#fff064','#edbcfa','#ff5659','#74e6af','#90a6ff','#f8bc65','#b0a0ff','#ffab50'][f]
+ d=['#a82741','#46733d','#31659b','#bc5927','#77427f','#98385d','#246a73','#423496','#984a32','#554290','#aa3845'][f]
+ if(f===0){for(let j=0;j<4;j++)leaf(11+j*7,48,2+j*9,5+j*3,j%2?cream:d)}
+ if(f===1){for(let j of [12,29,48]){ball(j,19,12,13,u,d);o(j,14,7,5,cream)}}
+ if(f===2){for(let j of [9,15,23]){ball(j,22-j%7,7,8,cream,u);o(j-2,18-j%7,2,2,'white')}}
+ if(f===4||f===9){for(let j of [10,54]){p(ink,j-9,45,j-6,13,j+5,7,j+9,44);p(d,j-6,41,j-4,15,j+3,12,j+6,41);r(j-4,22,8,4,cream)}}
+ if(f===6){for(let j of [10,20,30])leaf(j,36,j-6,3+j%6,'#42c99a')}
+ if(f===7){for(let j of [8,16,24,50,57]){ball(j,48,6,10,d,ink);o(j,52,3,3,cream)}}
+}
+ if([7,11,17,20].includes(i)){for(let j of [-1,1]){p(ink,32+j*9,45,32+j*30,36,32+j*24,33,32+j*31,13,32+j*7,26);p(d,32+j*10,42,32+j*26,36,32+j*20,33,32+j*28,18,32+j*9,28);p(cream,32+j*12,36,32+j*24,23,32+j*17,35)}}
  if(f===0){ball(14,38,12,12);leaf(14,36,9,12);leaf(12,38,17,21,cream)}
  if(f===2||f===7){ball(17,42,14,9);leaf(10,42,3,19);leaf(14,38,21,19,cream)}
  if(f===3||f===8){for(let j of [15,49]){ball(j,26,12,17,cream,u);ball(j,44,10,10);o(j,25,5,7,d)}}
@@ -80,12 +102,16 @@ function sprite(i){
  if(f===1||f===6){leaf(x,y-9,x-10,3,'#52bf78');leaf(x+2,y-8,x+15,5,'#bbe960')}
  if(f===2){for(let j of [-1,1]){ball(x+j*15,29,8,10);o(x+j*16,29,4,5,cream)}}
  if(f===3||f===7||f===8){for(let j of [-1,1]){r(x+j*9,11,2,15,ink);ball(x+j*9,11,5,6,cream)}}
- if(f===4||e){leaf(x,y-9,x,1,cream);if(f===4){leaf(x-11,27,x-16,8);leaf(x+11,27,x+16,8)}}
+ if(f===4||[1,7,11,17,19,20].includes(i)){leaf(x,y-9,x,1,cream);if(f===4){leaf(x-11,27,x-16,8);leaf(x+11,27,x+16,8)}}
  ball(x,y,f===5?12:17,f===10?18:14,f===10?ink:u)
  if(f===0||f===2||f===1)o(x+1,y+5,11,5,cream)
  for(let j of [-1,1]){let b=x+j*8+1;o(b,y,3,4,f===10?cream:ink);r(b-1,y-2,2,2,'white');if(e)p(ink,b-5*j,y-2,b+5*j,y-8,b+4*j,y-4);else r(b-2,y+5,5,2,'#f69477')}
  r(x,y+4,3,2,f===10?cream:ink)
  if(f===1||f===9)for(let j of [-1,1])ball(x+j*13,44,7,7,cream,d)
+ if(e&&i!==20){
+ for(let j of [-1,1])p(cream,x+j*10,y+7,x+j*15,y+2,x+j*13,y+8)
+ p(ink,x,y-4,x-4,y-10,x,y-14,x+4,y-10);p(cream,x,y-6,x-2,y-10,x,y-12,x+2,y-10)
+ }
  return art[i]=a
 }
 function draw(g,i,x,y,w,flip=false){g.save();g.imageSmoothingEnabled=false;g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.drawImage(sprite(i),-w/2,-w/2,w,w);g.restore()}
@@ -110,6 +136,56 @@ function coast(time){
  for(let j=0;j<2;j++){let x=j*380;for(let k=0;k<11;k++)O(x+(1-2*j)*k*10,225+k*3,33,28,ink)}
 }
 
+const hit=typeof Audio==='undefined'?null:new Audio('data:audio/mpeg;base64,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oznroDb6wW3lND/K1DNgxrKS7Wia0rfc3Kb4n2jnxqqbv77qKQDXv59WzSI1GHopo5NNdrev+PX/82TE7SMsNrL4QsvkkXpY5fUxHua1UKqcdU6n84ect5Y+EnuIo1WMlCiCShffeJPoH7o1FHOo8uUmy7n5uh/4zBomAgoJ2+ImHEo+idhJq6qbec1VWY+dFSeQZYBHRKtT86VeVVI8qRVQaAK3WUnM2Y9NnY5n+qRw6DcbR/NpN8OPmtlNSt4/afZZlPlIlJ//82TE4x+bgrscYM8Y8e1txriuvbkD5oOrfiVG81IkW9U3/qBq1q4OS3DuwAAAu69FVFqZdNUHkNNEdjMSiURyCJDhEBiug3NYqKjlhb/hprhvaZ/k3h+YOPHSzio6q//hdYi9VeUOWmHqvfxaq+JTJNUga5q5QTh6DghlrlN+S1w5A9b4vpbi1lpj8vqgpDT/82TE5x9zVppQWNFQyyjC6cEK8t6gJdwwCU32Ry6f+5DkXog7PQ2s2mw+XGoF8A////jIAMFR9Wqr/szXDN8aqq1/8FN/ttdNEg1HNKoHQrX6+rXwLHM02vMFHMUsX+qo7TVY2NjY2e42NjxsRQER9a53/xbrbBKJzySTTa0Tu2pa6+Wtb7fj//5a2Da/hzj/82TE7CIUJoZcggU92Nr//vde6aJR4NYiDv5VwiKlg6RUHOWOkhFVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVIAP1Jb///8yPyyWWWWSz/+yz/7KRrLP/NZb+rWOZGTKwMECBo4w6soUEHEDiQwNE8mUEDkssssll+WSy/////+ZMstl+WWyxWoIHRUM+VFT/82TE5h9LVlhQUhb8UFm+oWFxVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/82TE0xWjiaBWCAbwVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/82TEfAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=')
+let sound=false
+$('audio').onclick=()=>{sound=!sound;$('audio').textContent=sound?'♪ ON':'♪ OFF';$('audio').setAttribute('aria-pressed',sound);playHit()}
+function playHit(){if(sound&&hit){hit.currentTime=0;hit.volume=.4;hit.play().catch(()=>{})}}
+const routes=[
+ [[2,5],[16,4],[10,6],[14,9],[5,3],[7,8],[12,3],[14,6],[9,3]],
+ [[2,5],[15,8],[8,3],[16,2],[5,8],[11,5],[13,2],[9,9],[5,2]],
+ [[2,5],[10,4],[14,7],[9,8],[6,3],[15,3],[5,9],[12,9],[16,9]],
+ [[2,5],[16,5],[8,8],[4,2],[6,5],[11,2],[14,8],[4,9],[11,6]],
+ [[2,5],[10,5],[6,7],[16,8],[4,2],[15,2],[9,9],[13,6],[6,4]]
+]
+const relics=['Brújula de cobre','Semilla de sal','Diente de lava','Pluma de nube','Lente del faro']
+const perks=['Empezás con 4 de energía.','Guardia recupera 6 PS.','Golpe inflige un 25% más.','Cambiar de criatura evita el daño.','+20 puntos a la captura.']
+const notes=['La aguja de la brújula gira al pasar los barcos. El último marcó este rumbo.','Una garza dejó semillas bajo el cristal. Si les llega luz, el bosque volverá a crecer.','La ceniza tapó los espejos. El calor todavía puede atravesar la piedra.','El viento arrancó los cables de la antena. Las plumas de Voltala guardan una última carga.','Hay una luz detrás del vidrio. Alguien sigue enviando señales desde el otro lado.']
+const talents=['Ascuas','Brote vital','Remolino','Sobrecarga','Bastión','Ala roja','Injerto','Neblina','Cortocircuito','Pinza','Eclipse']
+const hints=['Quema 3 turnos','Cura al equipo','Frena al rival 3 turnos','Duplica el próximo golpe','Absorbe el próximo impacto','Doble daño con poca vida','Drena la mitad del daño','Atrapa mejor y deja 1 PS','Cancela el ataque rival','Más daño si te superan en PS','Consume la carga restante']
+const family=m=>Math.floor(m.i/2)
+const has=k=>s.charm===k
+const lore=[
+ 'Se ovilla dentro de las chimeneas apagadas. Con la cola encendida, guía a las lanchas entre la niebla.',
+ 'Planta semillas en túneles abandonados. Su lomo florece con la primera lluvia de sal.',
+ 'Escucha el oleaje con las aletas de la cara. Detecta una tormenta a tres islas de distancia.',
+ 'Cuando las alas vibran al unísono, las lámparas del puerto se encienden solas.',
+ 'Crece sumando piedras que le regalan los viajeros. Nunca olvida quién le dio la primera.',
+ 'Apoya una pata en la lava tibia y duerme sobre la otra. Su pico dibuja círculos rojos al anochecer.',
+ 'En su caparazón crece un bosque diminuto. Guarda el agua de lluvia para las crías que cruzan la caldera.',
+ 'Teje niebla con los filamentos de su cola. Dentro de ella, las criaturas asustadas se quedan quietas.',
+ 'Salta entre los mástiles de los barcos. Se alimenta de la electricidad que anuncia una tormenta.',
+ 'Sus pinzas cortan roca, pero pueden levantar una burbuja sin romperla.',
+ 'Durante el eclipse guarda el último rayo de sol. Si el faro se apaga, vuelve a encenderlo desde adentro.'
+]
+let detail=0
+let sites=routes[0],tiles=[],puzzle=[],fx=null
+function prepare(){
+ sites=routes[s.z]
+ tiles=Array.from({length:12},()=>Array(19).fill(0))
+ function land(x,y,value){if(x>0&&x<18&&y>0&&y<11)tiles[y][x]=Math.max(value,tiles[y][x])}
+ const links=[[2,0,7,0,2,1,2,2],[7,8,6,0,2,5,5,0],[4,1,7,0,1,0,6,2],[6,4,4,0,4,2,2,5],[8,0,7,0,1,2,1,4]]
+ for(let [j,[x,y]] of sites.entries()){
+ for(let i=-2;i<=2;i++)for(let d=-2;d<=2;d++)if(i*i+d*d<=4+noise(j*25+i*5+d)*3)land(x+i,y+d,1)
+ let [a,b]=j?sites[links[s.z][j-1]]:[3,6]
+ while(x!==a||y!==b){
+ land(x,y,2)
+ if((j+s.z)%2?x!==a:y===b)x+=Math.sign(a-x)
+ else y+=Math.sign(b-y)
+ }
+ land(a,b,2)
+ }
+ if(!ground(s.x,s.y)){s.x=3;s.y=6}
+}
 let s,b=null,page='home',msg='',path=[],actions=[],tick=0
 const key='cala-v1',max=m=>21+4*m.l+(m.i%2)*6+(type(m.i)===4?5:0)
 function mon(i,l){let m={i,l,xp:0};m.hp=max(m);return m}
@@ -119,15 +195,18 @@ function save(){
 function read(raw){
  let v=JSON.parse(raw),int=Number.isInteger
  if(!v||!['z','wins','x','y','coins','tea','nets'].every(k=>int(v[k])&&v[k]>=0&&v[k]<1e7)||v.z>4||v.wins>5||v.z>v.wins||v.x>=19||v.y>=12||!Array.isArray(v.team)||!v.team.length||v.team.length>21||!v.team.every(m=>int(m.i)&&m.i>=0&&m.i<=20&&int(m.l)&&m.l>=1&&m.l<=30&&int(m.hp)&&m.hp>=0&&m.hp<=max(m)&&int(m.xp)&&m.xp>=0)||!v.team[0].hp||!['dex','boxes','rivals'].every(k=>Array.isArray(v[k])&&v[k].every(n=>int(n)&&n>=0&&n<=20)))throw Error()
+ v.sigils=Array.isArray(v.sigils)?[...new Set(v.sigils.filter(i=>int(i)&&i>=0&&i<5))]:[]
+ v.charm=v.sigils.includes(v.charm)?v.charm:-1
+ v.crown=v.crown===true
  return v
 }
-try{s=read(localStorage.getItem(key))}catch{}
+try{s=read(localStorage.getItem(key));prepare()}catch{}
 function start(i){
- s={z:0,x:3,y:6,team:[mon(i,4)],dex:[i],coins:60,tea:3,nets:6,wins:0,boxes:[],rivals:[]}
- world('El faro se apagó. Encendé las cinco señales para guiar a la flota. Tocá un bicho para combatir o la torre para desafiar a Lina.')
+ s={sigils:[],charm:-1,crown:false,z:0,x:3,y:6,team:[mon(i,4)],dex:[i],coins:60,tea:3,nets:6,wins:0,boxes:[],rivals:[]}
+ prepare();world('Tocá una criatura para combatir. Debilitala y usá un lazo para sumarla al equipo. El cristal celeste guarda una reliquia.')
 }
 function heal(){for(let m of s.team)m.hp=max(m);s.nets=Math.max(s.nets,3);s.tea=Math.max(s.tea,1)}
-function world(str){b=null;path=[];msg=str;page='map';render();save()}
+function world(str){fx=null;b=null;path=[];msg=str;page='map';render();save()}
 function go(p){page=p;path=[];render()}
 const btn=(label,fn,cls='',off=false)=>'<button class="'+cls+'" '+(off?'disabled':'')+' onclick="actions['+(actions.push(fn)-1)+']()">'+label+'</button>'
 const pic=i=>'<canvas class=pic width=64 height=64 data-i="'+i+'"></canvas>'
@@ -137,6 +216,23 @@ const back=()=>btn('Volver',()=>go(b?'fight':'map'))
 const bar=m=>'<strong>'+name(m)+'</strong> · Nv. '+m.l+'<div class=bar><div style="width:'+100*m.hp/max(m)+'%"></div></div><small>'+kind(m)+' · '+m.hp+'/'+max(m)+' PS</small>'
 const advantage=(a,d)=>a===d?.8:([2,0,3,4,1][d]===a?1.6:[2,0,3,4,1][a]===d?.65:1)
 const current=()=>s.team[0],enemy=()=>b.queue[0]
+const boards=[[1,3],[0,2,4],[1,2,3,5],[0,3,4,6,8],[1,2,4,5,6,7]]
+function pulse(k){
+ for(let j=0;j<9;j++)if(Math.abs(j%3-k%3)+Math.abs(Math.floor(j/3)-Math.floor(k/3))<=1)puzzle[j]=!puzzle[j]
+}
+function openPuzzle(){
+ if(s.sigils.includes(s.z))return go('relic')
+ puzzle=Array(9).fill(true);boards[s.z].forEach(pulse);go('puzzle')
+}
+function turnLamp(k){
+ pulse(k)
+ if(!puzzle.every(Boolean))return render()
+ s.sigils.push(s.z);s.charm=s.z;save();go('relic')
+}
+function equip(i){s.charm=i;world('Equipaste '+relics[i]+'. '+perks[i])}
+function trial(){heal();battle('trial')}
+const gauntlet=[[1,13,15],[17,19,9],[11,3,5,20]]
+function wave(j){return gauntlet[j].map(i=>mon(i,18+j*2))}
 function render(){
  actions=[];let h='',ov='',map=page==='map',fight=page==='fight',home=page==='home'
  sea.parentNode.style.display=home||map||fight||page==='end'?'block':'none'
@@ -150,28 +246,38 @@ function render(){
  }else if(map){
  h=info(msg)+'<div class=row><div class=box>'+bar(current())+'</div><div class=box>◈ '+s.coins+' · '+s.nets+' lazos<small>'+goal()+'</small></div></div><nav>'+
  btn('Equipo',()=>go('team'))+btn('Atlas',()=>go('dex'))+btn('Refugio',()=>{heal();s.x=3;s.y=6;world('Descansaste en el refugio. Equipo recuperado.');go('shop')})+btn('Viaje',()=>go('travel'))+'</nav>'+
- '<div class=pad><div></div>'+btn('▲',()=>step(0,-1))+'<div></div>'+btn('◀',()=>step(-1,0))+btn('▼',()=>step(0,1))+btn('▶',()=>step(1,0))+'</div><small>Tocá el mapa o usá las flechas. Casa para sanar · Bandera para entrenar · Torre para avanzar.</small>'
+ '<div class=pad><div></div>'+btn('▲',()=>step(0,-1))+'<div></div>'+btn('◀',()=>step(-1,0))+btn('▼',()=>step(0,1))+btn('▶',()=>step(1,0))+'</div><small>Tocá un destino o usá las flechas · ◆ Reliquia · Bandera para entrenar · Punto dorado si te falta capturar.</small>'
+ }else if(page==='puzzle'){
+ h='<div class=crest>◆ CRISTAL DE SEÑAL</div><h2>'+relics[s.z]+'</h2>'+info(notes[s.z])+'<p>Encendé las nueve luces. Cada toque invierte la luz elegida y sus vecinas horizontales y verticales.</p><div style="max-width:300px;margin:auto">'+grid(puzzle.map((on,j)=>btn(on?'✦':'○',()=>turnLamp(j),'signal '+(on?'gold':''))).join(''))+'</div><small>Recompensa · '+perks[s.z]+'</small><br>'+btn('Reiniciar',openPuzzle)+' '+back()
+ }else if(page==='relic'){
+ h='<div class=box><h2>◆ '+relics[s.z]+'</h2><p>'+perks[s.z]+'</p>'+btn(has(s.z)?'Equipada':'Equipar',()=>equip(s.z),'gold',has(s.z))+' '+back()+'</div>'
  }else if(page==='team'){
- h='<h2>Equipo y reserva</h2><small>Los primeros seis combaten. Elegí quién va al frente. La experiencia se reparte entre los seis.</small>'
- s.team.forEach((m,j)=>{h+='<div class="row box">'+pic(m.i)+'<div>'+bar(m)+'<small>'+(j>=6?'Reserva · ':'')+'EXP '+m.xp+'/'+cost(m)+'</small></div>'+btn(j?'Liderar':'Líder',()=>{swap(j);if(b)retaliate('Entra '+name(current())+'.');else world(name(current())+' lidera el equipo.')},'',!j||!m.hp||!!b&&j>=6)+'</div>'})
+ h=back()+'<h2>Equipo y reserva</h2><small>Los primeros seis combaten. Elegí quién va al frente. La experiencia se reparte entre los seis.</small>'
+ s.team.forEach((m,j)=>{h+='<div class="row box">'+pic(m.i)+'<div>'+bar(m)+'<small>'+(j>=6?'Reserva · ':'')+(m.l===30?'Nivel máximo':'EXP '+m.xp+'/'+cost(m))+'<br>'+talents[family(m)]+' · '+hints[family(m)]+'</small></div>'+btn(j?'Liderar':'Líder',()=>{swap(j);if(b){b.boost=0;if(has(3)){msg='Cambio protegido.';go('fight')}else retaliate('Entra '+name(current())+'.')}else world(name(current())+' lidera el equipo.')},'',!j||!m.hp||!!b&&j>=6)+'</div>'})
  h+=back()
  }else if(page==='dex'){
- h='<h2>Atlas · '+s.dex.length+' / 21</h2><small>Ascua vence a Brote, Brote a Roca, Roca a Rayo, Rayo a Marea y Marea a Ascua.</small>'+grid(species.map((n,i)=>'<div class=box>'+(s.dex.includes(i)?pic(i)+n:'◇ '+(i+1))+'<small>'+types[type(i)]+'<br>'+(i%2?'Evolución · Nv. 8':wild.map((w,j)=>w.includes(i)?zones[j]:'').filter(Boolean).join(', '))+'</small></div>').join(''))+back()
+ h=back()+'<h2>Atlas · '+s.dex.length+' / 21</h2><small>Ascua vence a Brote, Brote a Roca, Roca a Rayo, Rayo a Marea y Marea a Ascua.</small>'+grid(species.map((n,i)=>btn((s.dex.includes(i)?pic(i)+n:'◇ '+(i+1))+'<small>'+types[type(i)]+'<br>'+(i%2?'Evolución · Nv. 8':wild.map((w,j)=>w.includes(i)?zones[j]:'').filter(Boolean).join(', '))+'</small>',()=>{detail=i;go('entry')})).join(''))+back()
+ }else if(page==='entry'){
+ let i=detail,f=Math.floor(i/2),base=2*f,known=s.dex.includes(i)
+ h=btn('‹ Atlas',()=>go('dex'))+'<div class="banner box"><div class=crest>REGISTRO '+String(i+1).padStart(2,'0')+' · '+types[type(i)]+'</div>'+(known?pic(i)+'<h2>'+species[i]+'</h2><p>'+lore[f]+'</p><b>'+talents[f]+'</b><small>'+hints[f]+' · Una vez por combate</small>':'<h2>Por descubrir</h2>')+
+ (i===20?'':'<p>'+(s.dex.includes(base)?species[base]:'???')+' → Nv. 8 → '+(s.dex.includes(base+1)?species[base+1]:'???')+'</p>')+'</div><h2>Hábitat de la forma inicial</h2>'+grid(zones.map((z,j)=>wild[j].includes(base)?btn(z,()=>{travel(j);reach(...sites[4+wild[j].indexOf(base)])},'',j>s.wins):'').join(''))+back()
  }else if(page==='shop'){
  h='<h2>Refugio · ◈ '+s.coins+'</h2>'+info('Tu equipo recuperó todos los PS. Siempre te dejamos al menos tres lazos y un té.')+
  grid([['Lazo',10,'nets'],['Té',15,'tea']].map(([n,v,k])=>btn(n+' · '+s[k]+'<small>Comprar ◈ '+v+'</small>',()=>{s.coins-=v;s[k]++;render();save()},'',s.coins<v)).join('')+back())
  }else if(page==='travel'){
- h='<h2>Carta náutica</h2>'+info(goal())+grid(zones.map((z,j)=>btn(z+'<small>'+(j<s.wins?'✦ Encendida':j===s.wins?captains[j]:'Bloqueada')+'</small>',()=>travel(j),j===s.z?'gold':'',j>s.wins)).join(''))+
+ h=back()+'<h2>Carta náutica</h2>'+info(goal())+
+ (s.wins===5?'<div class="banner box"><h2>'+(s.crown?'♛ Copa conquistada':'Copa de las mareas')+'</h2><p>Tres rondas seguidas de nivel 18 a 22. Entrás con salud completa. Sin té ni descanso entre rivales.</p>'+btn('Entrar a la copa',trial,'gold')+'</div>':'')+grid(zones.map((z,j)=>btn(z+'<small>'+(j<s.wins?'✦ Encendida':j===s.wins?captains[j]:'Bloqueada')+'</small>',()=>travel(j),j===s.z?'gold':'',j>s.wins)).join(''))+
+ '<h2>Reliquias · '+s.sigils.length+'/5</h2><small>Resolvé el cristal celeste de cada isla. Podés usar una reliquia por vez.</small>'+grid(s.sigils.map(i=>btn(relics[i]+'<small>'+perks[i]+'</small>',()=>equip(i),has(i)?'gold':'')).join(''))+
  '<p>El progreso se guarda en este navegador al terminar cada encuentro. Exportalo antes de cambiar de dispositivo.</p>'+grid(btn('Exportar',exportGame)+btn('Portada',()=>go('home'))+back())
  }else if(page==='intro'){
  h='<h2>'+captains[s.z]+' · Señal '+(s.z+1)+'</h2>'+info(['La luz responde a los vínculos. Mostrame qué aprendieron juntos.','La sal se comió las raíces del bosque. Los brotes que ves los plantaron ellos.','¿Ves el humo? La flota lo confunde con tierra. Hay que despejar el canal.','La tormenta tiró las antenas. Si ganás, mis alados llevarán tu señal.','Solumbre protege la última llama. Si te reconoce, el mar volverá a tener estrellas.'][s.z])+grid(foes[s.z].map((i,j)=>'<div class=box>'+pic(i)+species[i]+'<small>Nv. '+bossLevel(j)+'</small></div>').join(''))+btn('Desafiar',()=>battle('boss'),'gold')+' '+back()
  }else if(fight){
- let m=current(),n=enemy(),t=type(m.i),mult=advantage(t,type(n.i))
+ let m=current(),n=enemy(),t=type(m.i),mult=advantage(t,type(n.i)),f=family(m),a=intent()
  ov='<div class=hud style="left:3%;top:6%">'+bar(n)+'</div><div class=hud style="right:3%;bottom:5%">'+bar(m)+'</div>'
- h=info(msg+'<small>'+b.label+' · Rivales restantes '+b.queue.length+' · Próximo ataque '+(b.turn%3===2?'fuerte':'normal')+'</small>')+
- grid(btn('Golpe<small>Físico · +1 energía</small>',()=>attack(0))+btn(moves[t]+'<small>×'+mult+' · −2 energía</small>',()=>attack(1),'gold',b.power<2)+btn('Guardia<small>Protege · +2 energía</small>',()=>attack(2)))+
+ h=info(msg+'<small>'+b.label+' · Quedan '+b.queue.length+' · <b>Previsto '+a.title+' · −'+incoming()+' PS</b>'+(b.burn?' · Quemadura '+b.burn:'')+(b.weak?' · Debilidad '+b.weak:'')+(b.boost?' · Potencia ×2':'')+(b.block?' · Coraza':'')+'</small>')+
+ '<div class=choices>'+btn('Golpe<small>'+power(0)+' daño · +1 energía</small>',()=>attack(0))+btn(moves[t]+' ×'+mult+'<small>'+power(1)+' daño · −2 energía</small>',()=>attack(1),'gold',b.power<2)+btn('Guardia<small>Recibís '+incoming(.22)+' · +2 energía</small>',()=>attack(2))+btn(talents[f]+'<small>'+(b.used.has(m)?'Ya usada':hints[f]+' · −1')+'</small>',()=>attack(3),'',b.power<1||b.used.has(m))+'</div>'+
  '<small>Energía '+ '◆'.repeat(b.power)+'◇'.repeat(4-b.power)+' · '+['Centella inflige daño extra','Zarzal absorbe vida','Resaca reduce el contraataque','Arco gana energía','Derrumbe debilita al rival'][t]+'</small><nav>'+
- btn('Lazo ×'+s.nets+'<small>'+(b.mode==='wild'?chance()+'%':'Duelo')+'</small>',capture,'',b.mode!=='wild'||!s.nets)+btn('Té ×'+s.tea+'<small>+35 PS</small>',()=>{s.tea--;restore(m,35);retaliate('Tomaste un té.')},'',!s.tea||m.hp===max(m))+btn('Cambio',()=>go('team'))+btn('Huir',()=>world('Te alejaste del encuentro.'),'',b.mode!=='wild')+'</nav>'
+ btn('Lazo ×'+s.nets+'<small>'+(b.mode==='wild'?chance()+'%':'Duelo')+'</small>',capture,'',b.mode!=='wild'||!s.nets)+btn('Té ×'+s.tea+'<small>+35 PS</small>',()=>{s.tea--;restore(m,35);retaliate('Tomaste un té.')},'',b.mode==='trial'||!s.tea||m.hp===max(m))+btn('Cambio',()=>go('team'))+btn('Huir',()=>world('Te alejaste del encuentro.'),'',b.mode!=='wild')+'</nav>'
  }else if(page==='end'){
  ov='<h1>LUZ EN CASA<span>✦ ✦ ✦ ✦ ✦</span></h1>'
  h=info(msg+'<p>Uno a uno, los barcos entran en Puerto Miel. En la cubierta del último, tu familia agita un pañuelo. Esta noche nadie duerme en el puerto.</p>Fin de la travesía · Atlas '+s.dex.length+'/21')+btn('Seguir explorando',()=>world('Solumbre vive ahora junto al faro. ¡Completá el atlas!'),'gold')
@@ -180,61 +286,112 @@ function render(){
  for(let a of document.querySelectorAll('.pic'))draw(a.getContext('2d'),+a.dataset.i,32,32,64)
  paint(tick);window.scrollTo(0,0)
 }
-function goal(){return s.wins===5?'Completá el atlas':s.z<s.wins?'Viajá a '+zones[s.wins]:'Vencé a '+captains[s.z]+' en la torre'}
+function goal(){return s.wins===5?(!s.crown?'Copa disponible en Viaje':s.dex.length<21?'Completá el atlas':s.sigils.length<5?'Buscá los cristales':'♛ Maestría total'):s.z<s.wins?'Viajá a '+zones[s.wins]:'Vencé a '+captains[s.z]+' en la torre'}
 function exportGame(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));a.download='Cala-Lumbre.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-$('file').onchange=async e=>{try{let v=read(await e.target.files[0].text());if(!s||confirm('¿Reemplazar la partida actual?')){s=v;world('Partida recuperada.')}}catch{alert('Archivo de partida inválido.')}e.target.value=''}
-function travel(j){s.z=j;s.x=3;s.y=6;world(zones[j]+' · '+goal())}
+$('file').onchange=async e=>{try{let v=read(await e.target.files[0].text());if(!s||confirm('¿Reemplazar la partida actual?')){s=v;prepare();world('Partida recuperada.')}}catch{alert('Archivo de partida inválido.')}e.target.value=''}
+function travel(j){s.z=j;s.x=3;s.y=6;prepare();world(zones[j]+' · '+goal())}
 function swap(j){[s.team[0],s.team[j]]=[s.team[j],s.team[0]]}
 const cost=m=>12+m.l*3, bossLevel=j=>4+s.z*3+j
 function battle(mode,id){
  let l=3+s.z*3
- b={mode,label:{wild:'Silvestre',boss:captains[s.z],rival:'Grumete Elio'}[mode],power:2,turn:0,weak:0,
- queue:mode==='boss'?foes[s.z].map((i,j)=>mon(i,bossLevel(j))):mode==='wild'?[mon(id,l+Math.floor(Math.random()*3))]:wild[s.z].slice(0,2).map(i=>mon(i,l+1))}
+ b={mode,round:0,burn:0,boost:0,focus:0,block:0,trap:false,used:new Set(),label:{wild:'Silvestre',boss:captains[s.z],rival:'Grumete Elio',trial:'Copa · 1/3'}[mode],power:has(0)?4:2,turn:0,weak:0,
+ queue:mode==='trial'?wave(0):mode==='boss'?foes[s.z].map((i,j)=>mon(i,bossLevel(j))):mode==='wild'?[mon(id,l+Math.floor(Math.random()*3))]:wild[s.z].slice(0,2).map(i=>mon(i,l+1))}
  msg=b.label+' · ¡Apareció '+name(enemy())+'! '+(mode==='wild'?'Bajale los PS para usar un lazo.':'Ganale a todo el equipo.')
  go('fight')
 }
 function restore(m,h){m.hp=Math.min(max(m),m.hp+h)}
+function intent(){
+ let n=enemy(),big=b.turn%3===2,hard=b.mode==='boss'||b.mode==='trial'
+ let technique=hard&&b.turn%3===1
+ let t=type(n.i)
+ return {big,technique,t,title:big?moves[t]:technique?['Furia','Absorción','Oleaje','Descarga','Coraza'][t]:'Golpe'}
+}
+function incoming(shield=1){
+ let n=enemy(),{big,technique,t}=intent()
+ if(!shield)return 0
+ return Math.max(1,Math.round((3+n.l*1.05+(n.i%2)*2)*(big?1.85:technique?[1.45,.8,1.1,.9,.65][t]:1)*shield*(b.weak>0?.72:1)*(big?advantage(t,type(current().i)):1)))
+}
+function power(k){
+ let a=current(),n=enemy(),t=type(a.i)
+ let v=(5+a.l*1.45+(a.i%2)*3)*(b.boost?2:1)*(b.block?.55:1)
+ return Math.round(v*(k===0?(has(2)?1.25:1):k===1?(t===0?1.85:1.55)*advantage(t,type(n.i)):[.8,0,.9,0,.55,a.hp<=max(a)/2?2.5:1.25,1,.6,.65,n.hp>a.hp?2:1.1,1+b.power*.43][family(a)]))
+}
+function knocked(log){
+ if(b.queue.length===1){
+ if(b.mode==='trial'&&b.round<2){
+ b.queue=wave(++b.round);b.label='Copa · '+(b.round+1)+'/3';b.turn=0
+ log+=' Nueva ronda. '
+ }else return win(false)
+ }else b.queue.shift()
+ b.weak=b.burn=b.block=0;b.trap=false
+ msg=log+'Entra '+name(enemy())+'.';render()
+}
 function attack(k){
- let a=current(),n=enemy(),t=type(a.i),special=k===1
- b.power=Math.min(4,b.power+[1,-2,2][k]+(special&&t===3?1:0))
- if(k===2)return retaliate('Guardia preparada.',.22)
- let damage=Math.round((5+a.l*1.45+(a.i%2)*3)*(special?(t===0?1.85:1.55)*advantage(t,type(n.i)):1))
+ let a=current(),n=enemy(),t=type(a.i),special=k===1,f=family(a)
+ let damage=k===2?0:power(k),shield=1
+ if(special&&b.power<2||k===3&&(!b.power||b.used.has(a)))return
+ b.power=Math.min(4,b.power+[1,-2,2,-1][k]+(special&&t===3?1:0))
+ fx={start:tick,color:colors[t],guard:k===2}
+ if(k===2){if(has(1))restore(a,6);return retaliate('Guardia preparada.',.22)}
+ playHit()
+ if(damage)b.boost=0
+ if(k===3){
+ b.used.add(a)
+ if(f===0)b.burn=3
+ if(f===1)for(let m of s.team.slice(0,6))if(m.hp)restore(m,Math.ceil(max(m)*.3))
+ if(f===2)b.weak=3
+ if(f===3)b.boost=1
+ if(f===4||f===8)shield=0
+ if(f===6)restore(a,Math.round(damage/2))
+ if(f===7){b.trap=true;damage=Math.min(damage,n.hp-1)}
+ if(f===10)b.power=0
+ }
  if(special&&t===1)restore(a,Math.ceil(damage*.32))
  if(special&&t===4)b.weak=3
  n.hp-=damage
- let log=name(a)+' usó '+(special?moves[t]:'Golpe')+' (−'+damage+'). '
- if(n.hp<=0){
- if(b.queue.length===1)return win(false)
- b.queue.shift();b.weak=0;msg=log+'Entra '+name(enemy())+'.';return render()
- }
- retaliate(log,special&&t===2?.55:1)
+ let log=name(a)+' usó '+(special?moves[t]:k===3?talents[f]:'Golpe')+(damage?' (−'+damage+'). ':'. ')
+ if(n.hp<=0)return knocked(log)
+ retaliate(log,special&&t===2?.55:shield)
 }
 function retaliate(log,shield=1){
- let a=current(),n=enemy(),strong=b.turn++%3===2
- let d=Math.max(1,Math.round((3+n.l*1.05+(n.i%2)*2)*(strong?1.75:1)*shield*(b.weak>0?.72:1)*(strong?advantage(type(n.i),type(a.i)):1)))
+ let a=current(),n=enemy(),{technique,t,title}=intent(),d=incoming(shield)
+ b.turn++;b.block=0
+ if(b.burn){
+ b.burn--;let burn=Math.ceil(max(n)*.1);n.hp-=burn;log+=' Quemadura −'+burn+'. '
+ if(n.hp<=0)return knocked(log)
+ }
  if(b.weak)b.weak--
- a.hp=Math.max(0,a.hp-d);msg=log+' '+name(n)+' usó '+(strong?moves[type(n.i)]:'Golpe')+' (−'+d+').'
+ if(technique&&shield){
+ if(t===1)restore(n,d)
+ if(t===3)b.power=Math.max(0,b.power-1)
+ if(t===4)b.block=1
+ }
+ a.hp=Math.max(0,a.hp-d);msg=log+' '+name(n)+' usó '+title+' (−'+d+').'
  if(!a.hp){
+ b.boost=0
  let j=s.team.slice(0,6).findIndex(m=>m.hp)
  if(j<0){heal();s.x=3;s.y=6;return world('Perdiste el duelo. Tu equipo se recuperó en el refugio. Probá cambiar de líder.')}
  swap(j);msg+=' Entra '+name(current())+'.'
  }
  go('fight')
 }
-function chance(){return Math.round((enemy().i===20?70:100)*(1-.8*enemy().hp/max(enemy())))}
+function chance(){return Math.min(100,(has(4)?20:0)+(b.trap?35:0)+Math.round((enemy().i===20?70:100)*(1-.8*enemy().hp/max(enemy()))))}
 function capture(){s.nets--;if(Math.random()*100<chance())win(true);else retaliate('El lazo se soltó.')}
 function register(i){if(!s.dex.includes(i))s.dex.push(i)}
 function win(caught){
  let n=enemy(),boss=b.mode==='boss',rival=b.mode==='rival',xp=(boss?30:rival?19:10)+s.z*5,coins=boss?75:rival?32:12
  let str=(caught?'¡Lazo con '+name(n)+'!':'¡Victoria!')+' +'+xp+' EXP · +'+coins+' ◈. '
+ if(b.mode==='trial'){s.crown=true;str='♛ ¡Ganaste la Copa de las mareas! +300 ◈. '+str;s.coins+=300;heal()}
  s.coins+=coins
  for(let m of s.team.slice(0,6)){
+ if(m.l===30)continue
  m.xp+=xp
  while(m.l<30&&m.xp>=cost(m)){
  let hp=max(m);m.xp-=cost(m);m.l++
  if(m.l>=8&&m.i%2===0&&m.i<20){str+=name(m)+' evolucionó a '+species[++m.i]+'! ';register(m.i)}
  else str+=name(m)+' subió a '+m.l+'. '
  if(m.hp)m.hp+=max(m)-hp
+ if(m.l===30)m.xp=0
  }}
  if(caught){
  register(n.i)
@@ -247,12 +404,7 @@ function win(caught){
  str+='Usá Viaje para llegar a '+zones[s.wins]+'.'}
  world(str)
 }
-const sites=[[2,5],[16,4],[10,6],[14,9],[5,3],[7,8],[12,3],[14,6]]
-function ground(x,y){
- if(x<1||x>17||y<1||y>10)return false
- if(y===6||x===3||x===14||x===16||y===3||x===7||x===12||y===8||sites.some(([a,b])=>a===x&&b===y))return true
- return noise(31*x+y+s.z*151)>.28
-}
+function ground(x,y){return !!tiles[y]?.[x]}
 function reach(x,y){
  if(page!=='map'||!ground(x,y))return
  let q=[[s.x,s.y,[]]],seen=new Set()
@@ -266,15 +418,19 @@ function reach(x,y){
 function step(x,y){path=[];if(ground(s.x+x,s.y+y)){s.x+=x;s.y+=y;interact()}}
 function interact(){
  let j=sites.findIndex(([x,y])=>x===s.x&&y===s.y)
- if(j===0){s.x=3;s.y=6;heal();save();go('shop')}
+ if(j===0){s.x=3;s.y=6;heal();msg='Equipo recuperado.';save();go('shop')}
  else if(j===1)go('intro')
  else if(j===2)battle('rival')
  else if(j===3&&!s.boxes.includes(s.z)){s.boxes.push(s.z);s.nets+=4;s.tea+=2;world('Encontraste 4 lazos y 2 tés.')}
+ else if(j===8)openPuzzle()
  else if(j>=4)battle('wild',wild[s.z][j-4])
- else if(s.y===3&&s.x>7&&Math.random()<.23)battle('wild',wild[s.z][Math.floor(Math.random()*4)])
+ else if(tiles[s.y][s.x]===1&&s.y<4&&Math.random()<.23)battle('wild',wild[s.z][Math.floor(Math.random()*4)])
  else save()
 }
-sea.onclick=e=>{let r=sea.getBoundingClientRect();let x=19*(e.clientX-r.left)/r.width,y=12*(e.clientY-r.top)/r.height;if(x>=15.9&&x<=17.1&&y>1.4&&y<5)return reach(16,4);if(x>=1.4&&x<3.6&&y>=4&&y<5.9)return reach(2,5);for(let [a,d] of sites.slice(2))if(Math.abs(x-a-.5)<.65&&y>d-.52&&y<d+1)return reach(a,d);reach(Math.floor(x),Math.floor(y))}
+sea.onclick=e=>{let r=sea.getBoundingClientRect();let x=19*(e.clientX-r.left)/r.width,y=12*(e.clientY-r.top)/r.height;for(let [i,[a,d]] of sites.entries()){
+ if(Math.abs(x-a-.5)<(i===0?1.1:.73)&&y>d-(i===1?2.8:i===0?1:.55)&&y<d+1)return reach(a,d)
+ }
+ reach(Math.floor(x),Math.floor(y))}
 window.onkeydown=e=>{let d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],w:[0,-1],a:[-1,0],s:[0,1],d:[1,0]}[e.key];if(d&&page==='map'){e.preventDefault();step(...d)}}
 function person(x,y,col){
  O(x,y+7,7,2,'#14333977');R(x-5,y,11,8,ink);R(x-4,y,9,6,col);R(x-6,y-9,13,10,ink);R(x-4,y-7,9,7,'#ffbb81')
@@ -283,30 +439,46 @@ function person(x,y,col){
 }
 function island(t){
  let z=s.z,land=['#94ce76','#61b694','#df9669','#8bbbaf','#ac98ce'][z],dark=['#308567','#226568','#984857','#426782','#615588'][z],sun=['#deee89','#abe773','#ffca62','#d7edf0','#ffbdd0'][z]
- R(0,0,380,240,'#267d9a')
- for(let j=0;j<180;j++)R((noise(j)*380+t*4)%380,noise(j+30)*240,8,1,'#68c6c5')
- for(let k of [6,3,0])for(let i=1;i<=17;i++)for(let j=1;j<=10;j++)if(ground(i,j)){
+ R(0,0,380,240,['#237d99','#13626c','#63384d','#394972','#282050'][z])
+ for(let j=0;j<190;j++)R((noise(j)*380+t*4)%380,noise(j+30)*240,8,1,j%5?'#fff7cc30':'#fff7cc66')
+ for(let k of [6,4,2,0])for(let i=1;i<=17;i++)for(let j=1;j<=10;j++)if(ground(i,j)){
  let x=i*20,y=j*20
- R(x-k,y-k,20+k*2,20+k*2,[land,,, '#c18d60',,, '#8ae1cf'][k])
+ R(x-k,y-k,20+k*2,20+k*2,k===6?'#94ded5':k===4?'#985659':k===2?'#ffcd83':land)
  if(k)continue
- if(j===6||i===3||i===14||j===8&&i>3)R(x,y,20,20,'#efd28e')
- else if(j===3&&i>7){for(let a=0;a<12;a++){let u=x+noise(a)*18,v=y+noise(a+1)*18;P(dark,u|0,v|0,u+2|0,v+5|0,u+5|0,v|0)}}
- else for(let a=0;a<5;a++)R(x+noise(i*j+a)*17,y+noise(i+j+a)*17,2,2,a?dark+'44':sun)
- }
- for(let i=1;i<=17;i++)for(let j=1;j<=10;j++)if(!ground(i,j)){
- let x=i*20+10,y=j*20+8
- O(x,y+6,10,6,ink);O(x,y+3,10,7,dark)
+ if(tiles[j][i]===2){
+ let sand=['#f6d392','#dbcb83','#ffb06e','#cee0d0','#e0c3e4'][z]
+ R(x+3,y+3,14,14,sand)
+ for(let [a,d] of [[1,0],[0,1],[-1,0],[0,-1]])if(tiles[j+d][i+a]===2)R(x+3+6*a,y+3+6*d,14,14,sand)
+ for(let l=0;l<4;l++)R(x+5+noise(i*7+l)*9,y+4+noise(j+l)*10,2,1,'#90475140')
+ }else{
+ for(let l=0;l<8;l++)R(x+noise(i*j+l)*17,y+noise(i+j+l)*17,2,2,l?dark+'44':sun)
+ if(j<4)for(let l=0;l<4;l++){let u=x+noise(l)*15|0,v=y+noise(l+3)*13|0;P(dark,u,v,u+2,v+5,u+5,v)}
+ else if(noise(i*80+j)>.63){O(x+10,y+13,6,3,dark);O(x+10,y+9,5,4,sun);O(x+10,y+8,2,2,cream)}
+ }}
+ for(let i=1;i<=17;i++)for(let j=1;j<=10;j++)if(!ground(i,j)&&ground(i,j+1)&&!ground(i,j-1)){
+ let x=i*20+10,y=j*20+16
+ O(x,y+4,10,4,ink);O(x,y,10,5,dark)
  if(z<2){R(x-2,y-4,5,12,ink);O(x,y-7,10,9,dark);O(x-1,y-11,8,7,land);O(x-3,y-14,5,3,sun)}
  else {P(ink,x-9,y+4,x-3,y-15,x+8,y+3);P(sun,x-7,y+2,x-3,y-12,x+1,y-1)}
  }
  R(32,98,36,19,ink);R(34,99,32,16,cream);R(46,105,8,11,ink)
  P(ink,26,100,34,82,66,82,74,100);P('#d85649',29,98,36,84,64,84,71,98);R(48,86,4,10,cream);R(45,89,10,4,cream)
- lighthouse(330,98);if(s.wins>z)O(330,53,18,18,'#ffef8855')
- person(210,130,'#ac74fc');R(216,104,2,26,ink);R(218,104,12,8,'#e64b42')
- if(!s.boxes.includes(z)){R(282,184,17,13,ink);R(284,186,13,9,'#cd6234');R(283,189,15,3,'#ffdf6a');R(289,189,3,4,ink)}
- for(let j=4;j<8;j++){let [x,y]=sites[j];O(x*20+10,y*20+17,9,3,dark);draw(c,wild[z][j-4],x*20+10,y*20+6+Math.sin(t*3+j)*2,30)}
+ let [X,Y,A]=sites.slice(1,4).map(([x,y])=>[x*20+10,y*20+10])
+ lighthouse(X[0],X[1]+8);if(s.wins>z)O(X[0],X[1]-37,18,18,'#ffef8855')
+ let [x,y]=Y
+ person(x,y,'#ac74fc');R(x+6,y-26,2,26,ink);R(x+8,y-26,12,8,'#e64b42')
+ ;[x,y]=A
+ if(!s.boxes.includes(z)){R(x-8,y-6,17,13,ink);R(x-6,y-4,13,9,'#cd6234');R(x-7,y-1,15,3,'#ffdf6a');R(x-1,y-1,3,4,ink)}
+ x=sites[8][0]*20+10;y=sites[8][1]*20+10
+ O(x,y+4,9,5,ink);O(x,y+2,8,3,'#8675ce')
+ y+=Math.round(2*Math.sin(t*3))
+ P(ink,x,y-19,x+8,y-9,x,y+1,x-8,y-9)
+ P(s.sigils.includes(z)?cream:'#6dffff',x,y-16,x+5,y-9,x,y-2,x-5,y-9);R(x-2,y-12,2,5,'white')
+ for(let j=4;j<8;j++){let [x,y]=sites[j],id=wild[z][j-4];O(x*20+10,y*20+17,9,3,dark);draw(c,id,x*20+10,y*20+6+Math.sin(t*3+j)*2,30)
+ if(!s.dex.includes(id)){O(x*20+19,y*20-3,3,3,ink);O(x*20+19,y*20-3,2,2,'#ffdb70')}}
  for(let [i,j] of path)O(i*20+10,j*20+10,2,2,cream)
- person(s.x*20+10,s.y*20+10,'#ff563c')
+ let dy=sites.some(([x,y])=>x===s.x&&y===s.y)?12:0
+ person(s.x*20+10,s.y*20+10+dy,'#ff563c')
  P(cream,s.x*20+6,s.y*20-10,s.x*20+14,s.y*20-10,s.x*20+10,s.y*20-5)
 }
 function paint(t){
@@ -314,11 +486,21 @@ function paint(t){
  if(['fight','home','end'].includes(page)){
  coast(t)
  if(page==='fight'){
+ R(0,0,380,240,['#ff984015','#11604044','#c4281033','#3053b155','#170d4955'][s.z])
+ let u=fx?(t-fx.start)/.54:2
  for(let j of [0,1]){
  let x=j?277:94,y=j?136:224,w=j?102:126
  O(x,y,76,12,ink);O(x,y-4,76,11,'#aa715c');O(x,y-7,73,10,'#ffce82');O(x,y-7,42,5,'#be775d')
- draw(c,j?enemy().i:current().i,x,y-w*.48+Math.sin(t*3+j)*3,w,!!j)
+ let offset=u<1?(j&&u>.45?Math.sin(u*31)*6:!j&&!fx.guard?Math.sin(u*Math.PI)*14:0):0
+ draw(c,j?enemy().i:current().i,x+offset,y-w*.48+Math.sin(t*3+j)*3,w,!!j)
+ }
+ if(u<1){
+ let v=Math.min(1,u*1.8)
+ for(let i=0;i<16;i++){
+ let angle=i*.393+u*2,r=fx.guard?58:u>.5?(u-.5)*115:10
+ O((fx.guard?94:105+172*v)+Math.cos(angle)*r,(fx.guard?162:157-73*v)+Math.sin(angle)*r,3,3,i%2?cream:fx.color)
  }}
+ }
  else for(let j of [0,1,2]){let x=112+j*78,y=201+Math.sin(t*3+j)*3;O(x,219,39,6,ink);draw(c,page==='end'?s.team[j%s.team.length].i:j*2,x,y-12,76)}
  }}
 setInterval(()=>{tick+=.09;if(path.length&&page==='map'){[s.x,s.y]=path.shift();if(!path.length)interact()}paint(tick)},90)
