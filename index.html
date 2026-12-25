@@ -191,7 +191,7 @@ $('audio').onclick=()=>{sound=!sound;mix()}
 $('prefs').onclick=()=>{if(page==='options')return go(prior);prior=page;go('options')}
 document.onvisibilitychange=()=>mix()
 function playHit(){if(sound&&hit){hit.currentTime=0;hit.volume=.35;hit.play().catch(()=>{})}}
-const options=()=>'<div class=tale><h2>Opciones</h2><p>Volumen de música</p><div class=chips>'+['Sin música','Bajo','Medio','Alto'].map((v,i)=>btn(v,()=>{volume=i;sound=true;preferences();render()},i===volume?'gold':'')).join('')+'</div><p>'+btn(sound?'Silenciar todo':'Activar sonido',()=>{sound=!sound;render()})+'</p><p>'+btn(reduced?'Movimiento reducido':'Movimiento completo',()=>{reduced=!reduced;preferences();render()})+'</p><p>'+btn(zoom?'Usar vista general':'Acercar cámara',()=>{zoom=!zoom;preferences();render()})+'</p><small>♪ activa el audio en esta sesión. Las demás preferencias quedan guardadas.</small><p>'+btn('Volver',()=>go(prior),'gold')+(s&&prior!=='home'?'<div class=chips>'+btn('Exportar partida',exportGame)+btn('Guardar y salir',()=>{save();loadSlot(slot);go('home')},'',unavailable)+'</div>':'')+'</p></div>'
+const options=()=>'<div class=tale><h2>Opciones</h2><p>Volumen de música</p><div class=chips>'+['Sin música','Bajo','Medio','Alto'].map((v,i)=>btn(v,()=>{volume=i;sound=true;preferences();render()},i===volume?'gold':'')).join('')+'</div><p>'+btn(sound?'Silenciar todo':'Activar sonido',()=>{sound=!sound;render()})+'</p><p>'+btn(reduced?'Movimiento reducido':'Movimiento completo',()=>{reduced=!reduced;preferences();render()})+'</p><p>'+btn(zoom?'Usar vista normal':'Acercar cámara',()=>{zoom=!zoom;preferences();render()})+'</p><small>♪ activa el audio en esta sesión. Las demás preferencias quedan guardadas.</small><p>'+btn('Volver',()=>go(prior),'gold')+(s&&prior!=='home'?'<div class=chips>'+btn('Exportar partida',exportGame)+btn('Guardar y salir',()=>{save();loadSlot(slot);go('home')},'',unavailable)+'</div>':'')+'</p></div>'
 const routes=[
  [[2,5],[16,4],[10,6],[14,9],[5,3],[7,8],[12,3],[14,6],[9,3]],
  [[2,5],[15,8],[8,3],[16,2],[5,8],[11,5],[13,2],[9,9],[5,2]],
@@ -283,7 +283,7 @@ function habitats(i){
 }
 function enter(d){
  if(!available(s.z,d))return
- s.depth=d;s.x=3;s.y=6;prepare();world(areaTitle()+' · '+task())
+ s.depth=d;s.x=10;s.y=19;prepare();world(areaTitle()+' · '+task())
 }
 function task(){
  let z=s.z
@@ -359,23 +359,83 @@ function epilogue(){
  let convoy=s.finale===1
  return '<div class="book box"><div class=crest>EL SEXTO BARCO · EPÍLOGO</div><h2>'+(convoy?'Las ventanas del puerto':'Un cielo bajo el mar')+'</h2>'+pic(21)+'<p>'+(convoy?'Cada familia enciende una lámpara. Los remolcadores siguen el reflejo de las ventanas, una a una, hasta que la proa del Alba asoma entre las rocas.':'La costa se apaga. Miles de alas diminutas dibujan una constelación bajo la quilla. Inés suelta el timón y la corriente trae al Alba a casa.')+'</p><p>'+(crew()>=3?'Mara y los remeros te esperan en el muelle. Con la madera de las lanchas construyen una escuela de rescate que lleva el nombre del barco.':'Los nidos sobreviven a la última ola. Tilo y Vera hacen del canal una reserva donde las crías aprenden a cruzar sin miedo.')+'</p><p>Inés te abraza con las manos todavía heladas. «La próxima vez venís conmigo». En tu bolsillo queda una escama de luna.</p><b>Lunaria apareció en el Templo de la Luna.</b>'+btn('Buscar a Lunaria',()=>{s.z=4;enter(2);reach(...sites[4])},'gold')+back()+'</div>'
 }
+const W=57,H=36,dir=[[1,0],[-1,0],[0,1],[0,-1]]
+const district=()=>s.z*3+s.depth
+const mark=i=>district()*6+i-9
+const found=i=>s.marks.includes(mark(i))
+const overlooks=[
+ ['Peñón de las Gaviotas','Desde lo alto se distinguen dos estelas. Una sale del puerto. La otra parece nacer en el arrecife.'],
+ ['Dique de las Quillas','Hay seis nombres grabados en el espigón. Alguien repasó el del Alba con pintura fresca.'],
+ ['Cámara del Eco','La sexta campana suena cuando el oleaje roza la bóveda de nácar.'],
+ ['Copa de los Manglares','Las raíces del bosque dibujan un mapa de canales que cambian con la luna.'],
+ ['Laguna del Junco Rojo','A ras del agua, una fila de nidos flota entre las hojas. Ninguna lancha pasa por acá.'],
+ ['Rosal de Cristal','A través de las flores se ven los restos de un antiguo vivero de corales.'],
+ ['Balcón de Obsidiana','En la lava fría quedó marcada una enorme huella de tres dedos.'],
+ ['Espejo de Sal','Una figura luminosa cruza la salina. Cuando mirás hacia arriba, el cielo está vacío.'],
+ ['Cúpula de los Hornos','Los viejos hornos guardan calor suficiente para incubar huevos durante todo el invierno.'],
+ ['Aguja de las Nubes','Las aspas de los molinos giran en sentidos opuestos a cada lado del valle.'],
+ ['Nevero Azul','Bajo el hielo hay un cable que todavía vibra al ritmo de la radio de Nilo.'],
+ ['Antena de Poniente','El reflector apunta hacia el mar. Al tocarlo se oyen las primeras palabras de una canción de cuna.'],
+ ['Cornisa del Eclipse','Al anochecer, cinco haces de luz se encuentran en una sola piedra.'],
+ ['Dársena del Silencio','Las boyas tienen las campanas envueltas en lana para dejar dormir a las crías.'],
+ ['Altar de la Marea','Dos alas de piedra enmarcan el océano. En la más pequeña hay una firma diminuta. Inés.']
+]
+let chart=false,bridges=[],stride=.12,miniLayer
 function prepare(){
- lastTile=null;face=0
- sites=s.depth?coves[area()]:routes[s.z]
- tiles=Array.from({length:12},()=>Array(19).fill(0))
- function land(x,y,value){if(x>0&&x<18&&y>0&&y<11)tiles[y][x]=Math.max(value,tiles[y][x])}
+ lastTile=null;face=0;chart=false;path=[];miniLayer=null
+ let seed=district()*503
+ sites=(s.depth?coves[area()]:routes[s.z]).map(([x,y])=>[3*x+1,3*y+1])
+ // Extend the least populated stretches of coast first, keeping the existing nine landmarks.
+ const distance=(x,y)=>Math.min(...sites.map(([a,b])=>Math.hypot(a-x,b-y)))
+ for(let n=0;n<6;n++){
+ let best=-1,point
+ for(let y=4;y<H-4;y++)for(let x=4;x<W-4;x++){
+ let d=distance(x,y)
+ if(d<6||n===0&&y>14||n===1&&y<21)continue
+ let score=d+noise(seed+y*W+x+99*n)*3
+ if(n===3)score=-Math.abs(Math.hypot(x-10,y-19)-5)+noise(seed+y*W+x)*1.5
+ if(score>best||!point){best=score;point=[x,y]}
+ }
+ sites.push(point)
+ }
+ tiles=Array.from({length:H},()=>Array(W).fill(0))
+ bridges=tiles.map(row=>row.slice())
+ function land(x,y,value){if(x>0&&x<W-1&&y>0&&y<H-1)tiles[y][x]=Math.max(value,tiles[y][x])}
  const links=[[2,0,7,0,2,1,2,2],[7,8,6,0,2,5,5,0],[4,1,7,0,1,0,6,2],[6,4,4,0,4,2,2,5],[8,0,7,0,1,2,1,4]]
+ let trunk=s.depth?(s.depth===2?[7,6,4,0,4,5,2,1]:[5,0,2,0,2,1,6,3]):links[s.z]
  for(let [j,[x,y]] of sites.entries()){
- for(let i=-2;i<=2;i++)for(let d=-2;d<=2;d++)if(i*i+d*d<=(s.depth===2?1:s.depth?2:4)+noise(j*25+i*5+d)*3)land(x+i,y+d,1)
- let [a,b]=j?sites[s.depth?(s.depth===2?[7,6,4,0,4,5,2,1]:[5,0,2,0,2,1,6,3])[j-1]:links[s.z][j-1]]:[3,6]
- while(x!==a||y!==b){
+ const radius=(j===0?5.3:s.depth===2?3.2:s.depth?3.9:4.6)+noise(j+seed)*1.7
+ for(let i=-7;i<=7;i++)for(let d=-7;d<=7;d++)
+ if(Math.hypot(i,d*(1+.2*Math.sin(seed+j)))<radius+noise(i*54+d+seed+j)*1.3)land(x+i,y+d,1)
+ }
+ function connect([x,y],[a,b],id){
+ let n=0
+ while(true){
+ let vertical=x===a||y!==b&&noise(seed+id*337+Math.floor(n/4))<Math.abs(y-b)/(Math.abs(x-a)+Math.abs(y-b))
+ if(tiles[y][x]===0&&noise(seed+id)>.38)bridges[y][x]=vertical?1:2
+ else if(!bridges[y][x])for(let [u,v] of dir)land(x+u,y+v,1)
  land(x,y,2)
- if((j+s.z)%2?x!==a:y===b)x+=Math.sign(a-x)
- else y+=Math.sign(b-y)
+ if(x===a&&y===b)break
+ if(vertical)y+=Math.sign(b-y);else x+=Math.sign(a-x)
+ n++
  }
- land(a,b,2)
  }
- if(!ground(s.x,s.y)){s.x=3;s.y=6}
+ for(let j=0;j<9;j++)connect(sites[j],j?sites[trunk[j-1]]:[10,19],j)
+ for(let j=9;j<sites.length;j++){
+ let [x,y]=sites[j]
+ let order=sites.slice(0,j).map(([a,b],i)=>[Math.hypot(a-x,b-y),i]).sort((a,b)=>a[0]-b[0])
+ connect(sites[j],sites[order[0][1]],j)
+ if(j!==11&&j!==13)connect(sites[j],sites[order[1][1]],j+50)
+ }
+ // Every walkable tile must be connected to the landing, including irregular shoreline edges.
+ let queue=[[10,19]],seen=new Set([19*W+10])
+ for(let [x,y] of queue)for(let [a,b] of dir){
+ let i=x+a,k=y+b,n=k*W+i
+ if(ground(i,k)&&!seen.has(n)){queue.push([i,k]);seen.add(n)}
+ }
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(!seen.has(y*W+x))tiles[y][x]=0
+ if(!ground(s.x,s.y)){s.x=10;s.y=19}
+
 }
 let face=0,lastTile=null,moveStart=-1,viewX=0,viewY=0
 let s,b=null,page='home',msg='',path=[],actions=[],tick=0
@@ -410,7 +470,7 @@ function resume(){
 }
 function read(raw){
  let v=JSON.parse(raw),int=Number.isInteger
- if(!v||!['z','wins','x','y','coins','tea','nets'].every(k=>int(v[k])&&v[k]>=0&&v[k]<1e7)||v.z>4||v.wins>5||v.z>v.wins||v.x>=19||v.y>=12||!Array.isArray(v.team)||!v.team.length||v.team.length>48||!v.team.every(m=>int(m.i)&&m.i>=0&&m.i<48&&int(m.l)&&m.l>=1&&m.l<=30&&int(m.hp)&&m.hp>=0&&m.hp<=max(m)&&int(m.xp)&&m.xp>=0)||!v.team[0].hp||!['dex','boxes','rivals'].every(k=>Array.isArray(v[k])&&v[k].every(n=>int(n)&&n>=0&&n<48)))throw Error()
+ if(!v||!['z','wins','x','y','coins','tea','nets'].every(k=>int(v[k])&&v[k]>=0&&v[k]<1e7)||v.z>4||v.wins>5||v.z>v.wins||v.x>=W||v.y>=H||!Array.isArray(v.team)||!v.team.length||v.team.length>48||!v.team.every(m=>int(m.i)&&m.i>=0&&m.i<48&&int(m.l)&&m.l>=1&&m.l<=30&&int(m.hp)&&m.hp>=0&&m.hp<=max(m)&&int(m.xp)&&m.xp>=0)||!v.team[0].hp||!['dex','boxes','rivals'].every(k=>Array.isArray(v[k])&&v[k].every(n=>int(n)&&n>=0&&n<48)))throw Error()
  v.sigils=Array.isArray(v.sigils)?[...new Set(v.sigils.filter(i=>int(i)&&i>=0&&i<5))]:[]
  v.charm=v.sigils.includes(v.charm)?v.charm:-1
  v.crown=v.crown===true
@@ -421,17 +481,20 @@ function read(raw){
  v.stars=Array.isArray(v.stars)?[...new Set(v.stars.filter(i=>int(i)&&i>=0&&i<5))]:[]
  v.records=Array.isArray(v.records)?v.records.filter(j=>int(j)&&j>=0&&j<10):[]
  v.victories=int(v.victories)&&v.victories>=0?v.victories:0
+ if(v.layout!==5){if(v.x>=19||v.y>=12)throw Error('Posición inválida');v.x=3*v.x+1;v.y=3*v.y+1}
+ v.layout=5
+ v.marks=[...new Set(Array.isArray(v.marks)?v.marks.filter(i=>int(i)&&i>=0&&i<90):[])]
  return v
 }
 loadSlot(slot)
 function start(i){
  checkpoint=null;selection=-1
- s={stars:[],records:[],victories:0,clues:[],decisions:[0,0,0,0,0],cleared:[],loot:[],depth:0,finale:0,sigils:[],charm:-1,crown:false,z:0,x:3,y:6,team:[mon(i,4)],dex:[i],coins:60,tea:3,nets:6,wins:0,boxes:[],rivals:[]}
- prepare();world('Tocá una criatura para combatir. Debilitala y usá un lazo para sumarla al equipo. Abrí Bitácora para seguir a Inés.')
+ s={layout:5,marks:[],stars:[],records:[],victories:0,clues:[],decisions:[0,0,0,0,0],cleared:[],loot:[],depth:0,finale:0,sigils:[],charm:-1,crown:false,z:0,x:10,y:19,team:[mon(i,4)],dex:[i],coins:60,tea:3,nets:6,wins:0,boxes:[],rivals:[]}
+ prepare();world('Tocá una criatura para combatir. Debilitala y usá un lazo para capturarla. Abrí Plano para explorar o Bitácora para seguir a Inés.')
 }
 function heal(){for(let m of s.team)m.hp=max(m);s.nets=Math.max(s.nets,3);s.tea=Math.max(s.tea,1)}
-function world(str){fx=null;burst=null;b=null;path=[];msg=str;page='map';render();save()}
-function go(p){if(p==='team'&&page!=='options')selection=-1;page=p;path=[];render()}
+function world(str){chart=false;fx=null;burst=null;b=null;path=[];msg=str;page='map';render();save()}
+function go(p){chart=p==='plan';if(p==='team'&&page!=='options')selection=-1;page=p;path=[];render()}
 const btn=(label,fn,cls='',off=false)=>'<button class="'+cls+'" '+(off?'disabled':'')+' onclick="actions['+(actions.push(fn)-1)+']()">'+label+'</button>'
 const pic=i=>'<canvas class=pic width=128 height=128 data-i="'+i+'"></canvas>'
 const info=str=>'<div class=box id=msg>'+str+'</div>'
@@ -479,7 +542,7 @@ function jobs(){
  (s.records.includes(j)?'✓ Entregado':test()?btn('Cobrar recompensa',()=>claim(j),'gold'):'En curso')+'</div>').join('')+back()
 }
 function guide(){
- return '<div class="book box"><h2>Guía de viaje</h2>'+portrait(10)+'<b>Primeros pasos</b><p>Tocá una criatura en el mapa. Usá Golpe para bajarle la salud sin dejarla en cero y después Lazo. El punto dorado marca especies nuevas. Si se te acaban los lazos, pasá por el refugio.</p><b>Para elegir tu camino</b><p>La bandera de Elio sirve para entrenar. Vencé al capitán del faro y abrí Viaje para navegar a la siguiente isla. Bitácora te lleva a las pistas de Inés. El cristal turquesa guarda una reliquia.</p><b>En combate</b><p>Guardia reduce el daño y recarga energía. Usala cuando el próximo golpe sea fuerte. Cada compañero puede usar su técnica familiar una vez por duelo. La probabilidad de captura aumenta al bajar los PS del rival.</p><b>Controles</b><p>Tocá un destino o usá WASD y las flechas. Con la cámara cerca, tocá el minimapa para ir a un punto lejano. El engranaje controla cámara, música y movimiento.</p>'+back()+'</div>'
+ return '<div class="book box"><h2>Guía de viaje</h2>'+portrait(10)+'<b>Primeros pasos</b><p>Tocá una criatura en el mapa. Usá Golpe para bajarle la salud sin dejarla en cero y después Lazo. El punto dorado marca especies nuevas. Si se te acaban los lazos, pasá por el refugio.</p><b>Para elegir tu camino</b><p>La bandera de Elio sirve para entrenar. Vencé al capitán del faro y abrí Viaje para navegar a la siguiente isla. Bitácora te lleva a las pistas de Inés. El cristal turquesa guarda una reliquia.</p><b>En combate</b><p>Guardia reduce el daño y recarga energía. Usala cuando el próximo golpe sea fuerte. Cada compañero puede usar su técnica familiar una vez por duelo. La probabilidad de captura aumenta al bajar los PS del rival.</p><b>Controles</b><p>Tocá un destino o usá WASD y las flechas. Tocá el minimapa para abrir el plano. Los campamentos recuperan al equipo y habilitan viajes rápidos. Buscá el mirador de cada zona para recibir la recompensa. El engranaje controla cámara, música y movimiento.</p>'+back()+'</div>'
 }
 function rivalIntro(){
  let seen=s.rivals.includes(s.z)
@@ -520,7 +583,7 @@ function render(){
  if(b)save()
  screenTime=tick
  actions=[];let h='',ov='',map=page==='map',fight=page==='fight',home=page==='home'
- sea.parentNode.style.display=home||map||fight||page==='end'?'block':'none'
+ sea.parentNode.style.display=home||map||chart||fight||page==='end'?'block':'none'
  $('status').textContent=home?'LAS CINCO SEÑALES':s?areaTitle()+' · ✦ '+s.wins+'/5':''
  if(page==='options')h=options()
  else if(home){
@@ -532,15 +595,16 @@ function render(){
  btn('Importar partida',()=>$('file').click())
  }else if(page==='letter'){
  h='<div class="tale reveal">'+portrait(9)+'<div class=crest>PUERTO MIEL · AMANECER</div><h2>Una carta de Inés</h2><p>«Me llevo el Alba. Si la niebla dura hasta mañana, buscá a Mara en el astillero. Y por favor, no dejes que mi compañero se coma los mapas otra vez».</p>'+pic(current().i)+'<p>'+name(current())+' ya tiene una esquina del papel en la boca.</p>'+btn('Salir al puerto',()=>go('map'),'gold')+' '+btn('Cómo jugar',()=>go('guide'))+'</div>'
- }else if(page==='guide')h=guide()
+ }else if(chart)h=plan()
+ else if(page==='guide')h=guide()
  else if(page==='jobs')h=jobs()
  else if(page==='arrange')h=arrange()
  else if(page==='honors')h=honors()
  else if(page==='rival')h=rivalIntro()
  else if(map){
  h=(s.depth?'<div class=choices>'+btn('‹ Puerto',()=>enter(0))+btn('Capítulo '+(s.z+1),()=>go('chapter'))+'</div>':'')+info(msg)+'<div class=row><div class=box>'+bar(current())+'</div><div class=box>◈ '+s.coins+' · '+s.nets+' lazos<small>'+task()+'</small></div></div><nav>'+
- btn('Equipo',()=>go('team'))+btn('Atlas',()=>go('dex'))+btn('Refugio',()=>{heal();s.x=3;s.y=6;lastTile=null;world('Descansaste en el refugio. Equipo recuperado.');go('shop')})+btn('Viaje',()=>go('travel'))+btn('Bitácora',()=>go('log'))+'</nav>'+
- '<div class=chips>'+btn('Guía',()=>go('guide'))+btn('Encargos'+(requests.some((r,i)=>r[2]()&&!s.records.includes(i))?' ●':''),()=>go('jobs'))+btn('Salón',()=>go('honors'))+btn(zoom?'Alejar':'Acercar',()=>{zoom=!zoom;preferences();render()})+'</div>'+
+ btn('Equipo',()=>go('team'))+btn('Atlas',()=>go('dex'))+btn('Refugio',()=>{heal();s.x=10;s.y=19;lastTile=null;world('Descansaste en el refugio. Equipo recuperado.');go('shop')})+btn('Viaje',()=>go('travel'))+btn('Bitácora',()=>go('log'))+'</nav>'+
+ '<div class=chips>'+btn('Plano',()=>go('plan'),'gold')+btn('Guía',()=>go('guide'))+btn('Encargos'+(requests.some((r,i)=>r[2]()&&!s.records.includes(i))?' ●':''),()=>go('jobs'))+btn('Salón',()=>go('honors'))+btn(zoom?'Alejar':'Acercar',()=>{zoom=!zoom;preferences();render()})+'</div>'+
  (s.depth?'<small>Barco · Regresar &nbsp; ? · Testigo &nbsp; Rollo · Pista &nbsp; + · Alijo</small>':'')+'<div class=pad><div></div>'+btn('▲',()=>step(0,-1))+'<div></div>'+btn('◀',()=>step(-1,0))+btn('▼',()=>step(0,1))+btn('▶',()=>step(1,0))+'</div><small>Tocá un destino o usá las flechas · Punto dorado si te falta capturar · Bitácora para explorar otras costas.</small>'
  }else if(page==='chapter')h=story()
  else if(page==='log')h=logbook()
@@ -592,24 +656,24 @@ function render(){
 function goal(){return s.wins===5&&!s.finale?'Buscá al Alba en Bitácora':s.wins===5?(!s.crown?'Copa disponible en Viaje':s.dex.length<48?'Completá el atlas':s.sigils.length<5?'Buscá los cristales':'♛ Maestría total'):s.z<s.wins?'Viajá a '+zones[s.wins]:'Vencé a '+captains[s.z]+' en la torre'}
 function exportGame(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...s,duel:b?{...b,used:[...b.used].map(m=>s.team.indexOf(m))}:null})],{type:'application/json'}));a.download='Cala-Lumbre-'+(slot+1)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('file').onchange=async e=>{try{let v=read(await e.target.files[0].text());if(!s||confirm('¿Reemplazar la partida actual?')){s=v;checkpoint=recoverDuel(s.duel,s);delete s.duel;prepare();resume()}}catch{alert('Archivo de partida inválido.')}e.target.value=''}
-function travel(j){s.depth=0;s.z=j;s.x=3;s.y=6;prepare();world(zones[j]+' · '+goal())}
+function travel(j){s.depth=0;s.z=j;s.x=10;s.y=19;prepare();world(zones[j]+' · '+goal())}
 function swap(j){[s.team[0],s.team[j]]=[s.team[j],s.team[0]]}
 const cost=m=>12+m.l*3, bossLevel=j=>4+s.z*3+j
 function guards(){
  let z=s.z,n=s.decisions[z]-1
  return [seals[z][n],n===1?[41,23,45,39,25][z]:[47,33,35,37,21][z],...(z>1?[seals[z-1][n]]:[])].map((i,j)=>mon(i,6+z*3+j))
 }
-function battle(mode,id){
+function battle(mode,id,bonus=0){
  fx=null;burst=null
  let l=3+s.z*3+s.depth
  b={mode,round:0,burn:0,boost:0,focus:0,block:0,trap:false,used:new Set(),label:{master:'Revancha · '+captains[s.z],guardian:'Guardián',wild:'Silvestre',boss:captains[s.z],rival:'Grumete Elio',trial:'Copa · 1/3'}[mode],power:has(0)?4:2,turn:0,weak:0,
- queue:mode==='master'?masters[s.z].map((i,j)=>mon(i,22+s.z+Math.min(4,j))):mode==='guardian'?guards():mode==='trial'?wave(0):mode==='boss'?foes[s.z].map((i,j)=>mon(i,bossLevel(j))):mode==='wild'?[mon(id,l+Math.floor(Math.random()*3))]:wild[s.z].slice(0,2).map(i=>mon(i,l+1))}
+ queue:mode==='master'?masters[s.z].map((i,j)=>mon(i,22+s.z+Math.min(4,j))):mode==='guardian'?guards():mode==='trial'?wave(0):mode==='boss'?foes[s.z].map((i,j)=>mon(i,bossLevel(j))):mode==='wild'?[mon(id,l+bonus+Math.floor(Math.random()*3))]:wild[s.z].slice(0,2).map(i=>mon(i,l+1))}
  msg=b.label+' · ¡Apareció '+name(enemy())+'! '+(mode==='wild'?'Bajale los PS para usar un lazo.':'Ganale a todo el equipo.')
  go('fight')
 }
 function bEscape(){
  if(b.mode==='wild')return btn('Huir',()=>world('Te alejaste del encuentro.'))
- return btn('Retirarse',()=>{if(confirm('¿Terminar este duelo y regresar al refugio?')){heal();s.x=3;s.y=6;lastTile=null;world('Volviste al refugio. Podés reintentar el duelo.')}})
+ return btn('Retirarse',()=>{if(confirm('¿Terminar este duelo y regresar al refugio?')){heal();s.x=10;s.y=19;lastTile=null;world('Volviste al refugio. Podés reintentar el duelo.')}})
 }
 function restore(m,h){m.hp=Math.min(max(m),m.hp+h)}
 function intent(){
@@ -696,7 +760,7 @@ function retaliate(log,shield=1){
  if(!a.hp){
  b.boost=0
  let j=s.team.slice(0,6).findIndex(m=>m.hp)
- if(j<0){heal();s.x=3;s.y=6;lastTile=null;return world('Perdiste el duelo. Tu equipo se recuperó en el refugio. Probá cambiar de líder.')}
+ if(j<0){heal();s.x=10;s.y=19;lastTile=null;return world('Perdiste el duelo. Tu equipo se recuperó en el refugio. Probá cambiar de líder.')}
  swap(j);msg+=' Entra '+name(current())+'.'
  }
  go('fight')
@@ -739,23 +803,69 @@ function win(caught){
  world(str)
 }
 function ground(x,y){return !!tiles[y]?.[x]}
-function reach(x,y){
- if(page!=='map'||!ground(x,y))return
- let q=[[s.x,s.y,[]]],seen=new Set()
- for(let [a,d,p] of q){
- if(a===x&&d===y){path=p;if(!p.length)interact();return}
- if(seen.has(a+d*20))continue
- seen.add(a+d*20)
- for(let [u,v] of [[1,0],[0,1],[-1,0],[0,-1]])if(ground(a+u,d+v))q.push([a+u,d+v,[...p,[a+u,d+v]]])
+function pathsFromPlayer(){
+ const origin=s.y*W+s.x
+ let queue=[origin],prev=new Int16Array(W*H).fill(-1)
+ prev[origin]=origin
+ for(let n of queue)for(let k of [n+1,n-1,n+W,n-W]){
+ if(prev[k]===-1&&ground(k%W,Math.floor(k/W))){prev[k]=n;queue.push(k)}
  }
+ return prev
+}
+function route(x,y,prev=pathsFromPlayer()){
+ if(!ground(x,y)||prev[y*W+x]===-1)return null
+ let steps=[]
+ for(let k=y*W+x;k!==prev[k];k=prev[k])steps.push([k%W,Math.floor(k/W)])
+ return steps.reverse()
+}
+function reach(x,y){
+ if(page!=='map')return
+ const steps=route(x,y)
+ if(!steps)return
+ path=steps
+ if(!path.length)interact()
+}
+function destination(i){
+ chart=false;go('map');reach(...sites[i])
+}
+function locations(){
+ const wilds=locals()
+ return [s.depth?'Embarcadero':'Refugio',s.depth?witnesses[s.z].split(',')[0]:'Faro de '+captains[s.z],s.depth?(s.depth===2?'Guardián':'Testigo'):'Elio',s.depth?'Pergamino':'Cofre',
+ ...wilds.map(i=>s.dex.includes(i)?species[i]:'Silvestre · '+types[type(i)]),
+ s.depth?'Alijo':'Cristal','Campamento norte','Campamento sur','Mirador · '+overlooks[district()][0],'Pradera','Guarida veterana · +3 nv.',s.depth===1&&!s.decisions[s.z]?'Muelle · capítulo pendiente':'Muelle → '+coastNames[span(s.z,s.depth===1?2:1)]]
+}
+function explore(i){
+ let fresh=!found(i)
+ if(fresh){s.marks.push(mark(i));if(i===14)save()}
+ if(i===9||i===10){heal();return world('Campamento activado. Equipo recuperado. Podés volver al instante desde Plano.')}
+ if(i===11){
+ let [name,story]=overlooks[district()]
+ if(fresh){s.coins+=80;s.nets+=2}
+ return world('<b>'+name+'</b> · '+story+(fresh?' +80 ◈ y dos lazos.':''))
+ }
+ if(i===12||i===13)return battle('wild',locals()[(district()+(i===12?0:2))%4],i===13?3:0)
+ if(s.depth===1&&!s.decisions[s.z])return go('chapter')
+ enter(s.depth===2?1:s.depth+1)
+}
+function warp(i){
+ if(!found(i)||![9,10].includes(i))return
+ ;[s.x,s.y]=sites[i];lastTile=null;explore(i)
+}
+function plan(){
+ let prev=pathsFromPlayer()
+ let entries=locations().map((title,i)=>{let steps=route(...sites[i],prev)
+ return btn((i+1)+' · '+title+'<small>'+(steps.length?steps.length+' pasos':'Acá')+(i>=9&&found(i)?' · ✓':'')+'</small>',()=>destination(i))})
+ return '<div class=chips>'+btn('‹ Volver',()=>go('map'))+[9,10].map((i,j)=>found(i)?btn('Viajar al '+(j?'sur':'norte'),()=>warp(i),'gold'):'').join('')+'</div><small>La flecha roja sos vos. Tocá un número para caminar. Los campamentos 10 y 11 habilitan viaje rápido.<br>Exploración local · '+sites.slice(9).filter((_,j)=>found(j+9)).length+'/6 &nbsp; · &nbsp; Miradores · '+s.marks.filter(j=>j%6===2).length+'/15</small>'+grid(entries.join(''))+back()
 }
 function moveTo(x,y){
  lastTile=[s.x,s.y];face=x>s.x?2:x<s.x?3:y<s.y?1:0
- moveStart=tick;s.x=x;s.y=y
+ moveStart=tick;s.x=x;s.y=y;if(path.length&&path.length%6===0)save()
 }
 function step(x,y){path=[];if(ground(s.x+x,s.y+y)){moveTo(s.x+x,s.y+y);interact()}}
 function interact(){
  let j=sites.findIndex(([x,y])=>x===s.x&&y===s.y)
+ if(j>=9)return explore(j)
+ if(j>=0)save()
  if(s.depth&&[0,1,2,3,8].includes(j)){
  if(j===0)return enter(s.depth-1)
  if(j===1)return go('chapter')
@@ -764,56 +874,96 @@ function interact(){
  if(!s.loot.includes(area())){s.loot.push(area());s.nets+=3;s.tea++;return world('Alijo del Alba · +3 lazos y un té.')}
  return world('El alijo está vacío.')
  }
- if(j===0){s.x=3;s.y=6;lastTile=null;heal();msg='Equipo recuperado.';save();go('shop')}
+ if(j===0){s.x=10;s.y=19;lastTile=null;heal();msg='Equipo recuperado.';save();go('shop')}
  else if(j===1)go('intro')
  else if(j===2)go('rival')
  else if(j===3&&!s.boxes.includes(s.z)){s.boxes.push(s.z);s.nets+=4;s.tea+=2;world('Encontraste 4 lazos y 2 tés.')}
  else if(j===8)openPuzzle()
  else if(j>=4)battle('wild',locals()[j-4])
- else if(tiles[s.y][s.x]===1&&s.y<4&&Math.random()<.23)battle('wild',locals()[Math.floor(Math.random()*4)])
+ else if(tiles[s.y][s.x]===1&&(s.y<9||noise(s.y*W+s.x)>.93)&&Math.random()<.14)battle('wild',locals()[Math.floor(Math.random()*4)])
  else save()
 }
-sea.onclick=e=>{let r=sea.getBoundingClientRect();let x=19*(e.clientX-r.left)/r.width,y=12*(e.clientY-r.top)/r.height;if(page!=='map')return
- if(zoom){
- if(x>=14.9&&y<2.7)return reach(Math.floor((x-15)*5),Math.floor((y-.15)*5))
- x=x/1.65+viewX/20;y=y/1.65+viewY/20
+sea.onclick=e=>{let r=sea.getBoundingClientRect();let x=19*(e.clientX-r.left)/r.width,y=12*(e.clientY-r.top)/r.height;if(chart){
+ let i=sites.findIndex(([a,d])=>Math.hypot(x*3-a-.5,y*3-d-.5)<1.8)
+ if(i>=0)return destination(i)
+ let a=Math.floor(x*3),d=Math.floor(y*3)
+ if(ground(a,d)){go('map');reach(a,d)}
+ return
  }
+ if(page!=='map')return
+ if(x>=14.8&&y>=2.7&&y<3.5&&path.length){path=[];save();return}
+ if(x>=14.8&&y<2.8)return go('plan')
+ let scale=zoom?1.65:1
+ x=x/scale+viewX/20;y=y/scale+viewY/20
  for(let [i,[a,d]] of sites.entries()){
  if(Math.abs(x-a-.5)<(i===0?1.1:.73)&&y>d-(i===1&&!s.depth?2.8:i===0?1:.55)&&y<d+1)return reach(a,d)
  }
  reach(Math.floor(x),Math.floor(y))}
-window.onkeydown=e=>{let d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],w:[0,-1],a:[-1,0],s:[0,1],d:[1,0]}[e.key];if(d&&page==='map'){e.preventDefault();step(...d)}}
+window.onkeydown=e=>{let d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],w:[0,-1],a:[-1,0],s:[0,1],d:[1,0]}[e.key];if(e.key==='Escape'&&chart)return go('map');if(e.key==='Escape'&&page==='map'){path=[];save()}if(e.key==='m'&&page==='map')return go('plan');if(d&&page==='map'){e.preventDefault();stride=.12;step(...d)}}
 function person(x,y,col){
  O(x,y+7,8,2,'#0b183877')
  human(c,col==='#ffba54'?4+s.z:10,x,y+8,31)
 }
 function camera(t){
- let u=lastTile&&!reduced?Math.max(0,Math.min(1,(t-moveStart)/.135)):1
+ let u=lastTile&&!reduced?Math.max(0,Math.min(1,(t-moveStart)/stride)):1
  let px=s.x*20+10,py=s.y*20+10
  if(lastTile){px+=(lastTile[0]-s.x)*20*(1-u);py+=(lastTile[1]-s.y)*20*(1-u)}
- viewX=Math.min(380-380/1.65,Math.max(0,px-190/1.65))
- viewY=Math.min(240-240/1.65,Math.max(0,py-120/1.65))
+ let scale=zoom?1.65:1;viewX=Math.min(W*20-380/scale,Math.max(0,px-190/scale))
+ viewY=Math.min(H*20-240/scale,Math.max(0,py-120/scale))
  return [px,py,u]
 }
+function terrainMap(x,y){
+ return bridges[y][x]?'#b57742':tiles[y][x]===2?'#f9d996':s.depth===2?'#766daf':['#67af72','#31997b','#cc7352','#89aebd','#986ab0'][s.z]
+}
 function mini(){
- R(298,1,80,52,'#081c2add')
- for(let y=0;y<12;y++)for(let x=0;x<19;x++)if(ground(x,y))R(300+x*4,3+y*4,4,4,tiles[y][x]===2?'#efd497':'#5aa27b')
- for(let [i,[x,y]] of sites.entries())O(302+x*4,5+y*4,2,2,i<3?ink:'#74f6ed')
- O(302+s.x*4,5+s.y*4,3,3,ink);O(302+s.x*4,5+s.y*4,2,2,'#ff535a')
+ R(298,1,80,52,'#081c2ade')
+ if(!miniLayer){
+ miniLayer=document.createElement('canvas');miniLayer.width=W;miniLayer.height=H
+ let g=miniLayer.getContext('2d')
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(ground(x,y))rect(g,x,y,1,1,terrainMap(x,y))
+ }
+ c.drawImage(miniLayer,300,3,76,48)
+ for(let [i,[x,y]] of sites.entries())O(300+x*4/3,3+y*4/3,1.6,1.6,i===9||i===10?'#ffe459':i<3?ink:'#85fffe')
+ c.save();c.lineWidth=.7;c.strokeStyle=cream;c.strokeRect(300+viewX/15,3+viewY/15,380/(zoom?24.75:15),240/(zoom?24.75:15));c.restore()
+ O(301+s.x*4/3,4+s.y*4/3,3,3,ink);O(301+s.x*4/3,4+s.y*4/3,2,2,'#ff535a')
+}
+function fullPlan(){
+ c.save()
+ R(0,0,380,240,'#123951')
+ let k=20/3
+ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(ground(x,y))R(x*k,y*k,7,7,terrainMap(x,y))
+ let px=(s.x+.5)*k,py=(s.y+.5)*k
+ c.font='bold 10px monospace';c.textAlign='center'
+ for(let [i,[a,b]] of sites.entries()){
+ let x=(a+.5)*k,y=(b+.5)*k
+ O(x,y,10,10,ink);O(x,y,8.5,8.5,i===9||i===10?'#ffdc63':i>=9&&found(i)?'#79ffe6':cream)
+ c.fillStyle=ink;c.fillText(String(i+1),x,y+3.5)
+ }
+ P(ink,px,py,px-6,py-15,px+6,py-15);P('#ff4741',px,py-2,px-4,py-14,px+4,py-14)
+ c.restore()
 }
 function island(t){
  const [px,py,u]=camera(t)
  c.save()
- if(zoom){c.scale(1.65,1.65);c.translate(-viewX,-viewY)}
+
  let z=s.z,land=['#94ce76','#61b694','#df9669','#8bbbaf','#ac98ce'][z],dark=['#308567','#226568','#984857','#426782','#615588'][z],sun=['#deee89','#abe773','#ffca62','#d7edf0','#ffbdd0'][z]
  if(s.depth===2){land=['#78bcc9','#53b69c','#ba666d','#96a7cf','#896acc'][z];dark='#39305a';sun='#8efaf0'}
  R(0,0,380,240,['#237d99','#13626c','#63384d','#394972','#282050'][z])
  if(s.depth===2){vista(5);R(0,0,380,240,'#130e37bb')}
  for(let j=0;j<190;j++)R((noise(j)*380+t*4)%380,noise(j+30)*240,8,1,j%5?'#fff7cc30':'#fff7cc66')
- for(let k of [6,4,2,0])for(let i=1;i<=17;i++)for(let j=1;j<=10;j++)if(ground(i,j)){
+ let scale=zoom?1.65:1,x0=Math.max(1,Math.floor(viewX/20)-2),x1=Math.min(W-2,Math.ceil((viewX+380/scale)/20)+2),y0=Math.max(1,Math.floor(viewY/20)-2),y1=Math.min(H-2,Math.ceil((viewY+240/scale)/20)+2)
+ c.scale(scale,scale);c.translate(-viewX,-viewY)
+ for(let k of [6,4,2,0])for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++)if(ground(i,j)){
  let x=i*20,y=j*20
  R(x-k,y-k,20+k*2,20+k*2,k===6?'#94ded5':k===4?'#985659':k===2?'#ffcd83':land)
  if(k)continue
+ if(bridges[j][i]){
+ c.save();c.translate(x+10,y+10);if(bridges[j][i]===2)c.rotate(Math.PI/2)
+ R(-8,-10,16,20,'#68413c')
+ for(let l=-10;l<10;l+=5){R(-9,l,18,4,'#dd9955');R(-8,l,16,1,'#ffe192')}
+ for(let l of [-8,6])R(l,-10,2,20,'#824330')
+ c.restore();continue
+ }
  if(tiles[j][i]===2){
  let sand=['#f6d392','#dbcb83','#ffb06e','#cee0d0','#e0c3e4'][z]
  R(x+3,y+3,14,14,sand)
@@ -821,10 +971,10 @@ function island(t){
  for(let l=0;l<4;l++)R(x+5+noise(i*7+l)*9,y+4+noise(j+l)*10,2,1,'#90475140')
  }else{
  for(let l=0;l<8;l++)R(x+noise(i*j+l)*17,y+noise(i+j+l)*17,2,2,l?dark+'44':sun)
- if(j<4)for(let l=0;l<4;l++){let u=x+noise(l)*15|0,v=y+noise(l+3)*13|0;P(dark,u,v,u+2,v+5,u+5,v)}
+ if(j<9||noise(j*W+i)>.93)for(let l=0;l<4;l++){let u=x+noise(l)*15|0,v=y+noise(l+3)*13|0;P(dark,u,v,u+2,v+5,u+5,v)}
  else if(noise(i*80+j)>.63){O(x+10,y+13,6,3,dark);O(x+10,y+9,5,4,sun);O(x+10,y+8,2,2,cream)}
  }}
- for(let i=1;i<=17;i++)for(let j=1;j<=10;j++)if(!ground(i,j)&&ground(i,j+1)&&!ground(i,j-1)){
+ for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++)if(!ground(i,j)&&ground(i,j+1)&&!ground(i,j-1)){
  let x=i*20+10,y=j*20+16
  O(x,y+4,10,4,ink);O(x,y,10,5,dark)
  if(z<2){human(c,14,x,y+7,33)}
@@ -843,7 +993,7 @@ function island(t){
  if(i===8&&!s.loot.includes(area())){O(x,y,8,8,ink);O(x,y,6,6,'#ffc755');R(x-1,y-4,3,9,ink);R(x-4,y-1,9,3,ink)}
  }
  }else{
- human(c,12,50,119,48)
+ human(c,12,sites[0][0]*20+10,sites[0][1]*20+19,48)
  let [X,Y,A]=sites.slice(1,4).map(([x,y])=>[x*20+10,y*20+10])
  human(c,13,X[0],X[1]+9,55);if(s.wins>z)O(X[0],X[1]-37,18,18,'#ffef8855')
  let [x,y]=Y
@@ -858,9 +1008,32 @@ function island(t){
  }
  for(let j=4;j<8;j++){let [x,y]=sites[j],id=locals()[j-4];O(x*20+10,y*20+17,9,3,dark);draw(c,id,x*20+10,y*20+6+Math.sin(t*3+j)*2,30)
  if(!s.dex.includes(id)){O(x*20+19,y*20-3,3,3,ink);O(x*20+19,y*20-3,2,2,'#ffdb70')}}
+ for(let i=9;i<15;i++){
+ let [a,b]=sites[i],x=a*20+10,y=b*20+10
+ O(x,y+6,13,4,'#172e4566')
+ if(i<=10){
+ R(x-1,y-22,2,18,ink);R(x+1,y-22,10,6,found(i)?'#4ffff2':'#ff7153')
+ P(ink,x-15,y+6,x,y-16,x+15,y+6);P('#ffb449',x-12,y+4,x,y-13,x+11,y+4)
+ P(ink,x-7,y+5,x-3,y-6,x+2,y+5)
+ O(x+11,y+7,5,2,ink);P('#fe5a34',x+7,y+6,x+11,y-3+Math.sin(t*6)*2,x+15,y+6);O(x+11,y+4,2,2,'#ffeb5a')
+ }else if(i===11){
+ R(x-8,y+1,16,6,ink);R(x-2,y-11,4,14,ink)
+ P(ink,x-10,y-7,x+10,y-19,x+13,y-9,x-9,y-3)
+ P('#efbd64',x-9,y-6,x+9,y-17,x+11,y-10,x-8,y-4)
+ O(x+10,y-14,3,4,found(i)?cream:'#64ffff')
+ }else if(i<14){
+ O(x,y+5,12,4,i===13?'#fd735e':'#cbff93');draw(c,locals()[(district()+(i===12?0:2))%4],x,y-4+Math.sin(t*3)*2,31)
+ if(i===13)P('#ffbc40',x-6,y-25,x-3,y-21,x,y-27,x+3,y-21,x+6,y-25,x+4,y-18,x-4,y-18)
+ }else{
+ for(let k=-12;k<13;k+=5)R(x+k,y-3,4,12,'#955439')
+ R(x-1,y-23,2,25,ink);P(cream,x+1,y-22,x+13,y-6,x+1,y-6);P('#e44a41',x-1,y-18,x-10,y-7,x-1,y-7)
+ P(ink,x-12,y-4,x+14,y-4,x+8,y+4,x-7,y+4)
+ }
+ }
  // Fauna y luz ambiental por región.
  for(let k=0;k<14;k++){
  let drift=t*(3+noise(k)*6),a=(noise(k+71)*380+drift)%380|0,d=(noise(k+123)*240+(z===2?-drift:drift)+24000)%240|0
+ a+=viewX;d+=viewY
  if(!s.depth&&z===0&&!ground(a/20|0,d/20|0)){R(a,d,4,1,cream);R(a+1,d-1,1,3,cream)}
  if(s.depth===2||z===4){O(a,d,2,2,'#8dfaff44');R(a,d,1,1,cream)}
  else if(z>0)R(a,d,2,2,['','#ffefa6','#ffb258','#fafafa99'][z])
@@ -875,10 +1048,11 @@ function island(t){
  O(px,py+dy+7,8,2,'#11172f75');human(c,face,px,py+dy+8-lift,34)
  P(cream,px-4|0,py+dy-32|0,px+4|0,py+dy-32|0,px|0,py+dy-27|0)
  c.restore()
- if(zoom)mini()
+ mini()
+ if(path.length){R(299,54,78,14,ink);c.fillStyle=cream;c.font='bold 10px monospace';c.fillText(path.length+' pasos ×',306,65)}
 }
 function paint(t){
- if(page==='map')island(t)
+ if(chart)fullPlan();else if(page==='map')island(t)
  if(['fight','home','end'].includes(page)){
  if(!vista(page==='fight'?(s.depth===2?5:s.z):page==='end'?4:0))coast(t)
  if(page==='home')R(0,0,380,110,'#10234924')
@@ -919,10 +1093,10 @@ function frame(now){
  if(elapsed>=(reduced?90:32)){
  previous=now;tick+=elapsed/1000
  if(path.length&&page==='map'&&now>=nextStep){
- moveTo(...path.shift());nextStep=now+(reduced?90:140)
+ stride=path.length>9?.068:.108;moveTo(...path.shift());nextStep=now+stride*1000
  if(!path.length)interact()
  }
- if(!document.hidden)paint(reduced?0:tick)
+ if(!document.hidden&&!chart)paint(reduced?0:tick)
  }
  window.requestAnimationFrame(frame)
 }
