@@ -18,13 +18,25 @@ Tocá un destino o caminá con WASD y las flechas. La bandera permite entrenar c
 
 Golpe recarga energía. Guardia reduce el daño y prepara la siguiente técnica. El rival anuncia sus ataques fuertes. Usá un lazo cuando le queden pocos PS a una criatura silvestre. Podés conservar un ejemplar por familia. Las primeras seis criaturas ganan experiencia y las formas básicas originales evolucionan al alcanzar el nivel 8. Las nuevas evolucionan al 12. Si las capturás por encima del umbral, subí un nivel más. Solumbre y Lunaria no evolucionan.
 
+## Cámara, música y formación
+
+Elegí **Acercar** para seguir a tu personaje y tocá el minimapa para caminar a un punto lejano. El menú ⚙ permite reducir el movimiento o controlar el volumen. Tocá ♪ en cada sesión para activar el sonido. Los dos temas instrumentales originales duran 30 segundos cada uno y se reproducen en bucle.
+
+En Equipo → Ordenar equipo, seleccioná dos criaturas para intercambiar posiciones. Las seis primeras forman el grupo activo. Podés llevar una criatura de la reserva a cualquier puesto sin cambiar al líder.
+
+## Encargos y Salón de la Flota
+
+Consultá Encargos para cobrar diez recompensas únicas. Cada una incluye 50 monedas, tres lazos y un té. El Salón muestra tu formación y el número de victorias desde la actualización. Cuando ganes la Copa se habilitan cinco revanchas con equipos de seis criaturas entre los niveles 22 y 30. Entrás con la salud completa y sin acceso al té. La primera victoria contra cada capitán en este modo otorga una estrella y 200 monedas adicionales.
+
+Para alcanzar el título de Leyenda, conquistá las cinco estrellas, cobrá los diez encargos, completá el atlas y resolvé el destino del Alba.
+
 ## Partida
 
-El progreso queda en el navegador al salir del combate. Recargar durante un duelo recupera el estado anterior. Para cambiar de dispositivo usá Viaje → Exportar y después Importar partida en la portada.
+La portada ofrece tres partidas independientes. La primera conserva la partida de las versiones anteriores. El navegador guarda cada turno, incluidos los PS, la energía, los estados y las técnicas usadas. Para cambiar de dispositivo abrí ⚙ → Exportar partida. En el otro equipo elegí un espacio y usá Importar partida en la portada. Si borrás el almacenamiento del navegador, necesitás esa copia para recuperar el progreso.
 
 ## Desarrollo
 
-Abrí index.html en el navegador con sheet0.js, sheet1.js, sheet2.js y ocean.js en el mismo directorio. Las ilustraciones originales se empaquetan como imágenes WebP dentro de esos cuatro archivos. No requiere instalación ni servicios de datos. La versión inicial se publicó directamente en Vercel.
+Descargá el repositorio completo, extraelo y abrí index.html en el navegador. Mantené los siete archivos JS junto al HTML. Las ilustraciones están en sheet0.js, sheet1.js, sheet2.js, ocean.js y folk.js. Los temas instrumentales de exploración y duelo están en music0.js y music1.js. No requiere instalación ni servicios de datos. La versión inicial se publicó directamente en Vercel.
 
 Ejecutá `node verify.cjs` desde la raíz. Las pruebas recorren 30 campañas con semilla reproducible y las probabilidades reales de captura, con curaciones y reintentos. También verifican la migración de partidas, los cinco tableros, las técnicas y la Copa. Tres recorridos adicionales fuerzan las capturas para aislar la cobertura del atlas y la recuperación tras una derrota.
 
@@ -52,3 +64,5 @@ Las partidas anteriores conservan equipo, inventario y progreso. Si la posición
 ## Cobertura de la expansión
 
 El comando de pruebas recorre las 32 combinaciones de decisiones y comprueba ambos desenlaces con un equipo de nivel alto para aislar la lógica de la historia. También verifica las rutas a cada punto de interés y los desafíos de cada capítulo, incluidos los intentos incorrectos. Tres recorridos con distintos iniciales completan las 48 entradas y comprueban el guardado de las 25 familias. Son pruebas del motor con el navegador simulado. La presentación y los controles se comprueban por separado.
+
+Las pruebas también verifican el aislamiento de las tres partidas, la reanudación de combates, los intercambios con la reserva, el cobro único de encargos y las cinco revanchas con un equipo de nivel máximo.
