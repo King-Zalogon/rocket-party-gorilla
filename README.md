@@ -8,7 +8,7 @@ Elegí un compañero y encendé los cinco faros para que la flota vuelva al puer
 
 Las cinco islas y las diez zonas del Alba tienen mapas de 57 × 36 casillas. Hay 20.839 casillas transitables en total. La posición de las partidas anteriores se adapta al nuevo terreno al cargar. Si queda sobre agua, retomás en el punto de llegada de esa zona.
 
-Tocá el minimapa, abrí **Plano** o presioná **M**. La flecha roja indica dónde estás. Tocá tierra para caminar o elegí uno de los 15 destinos numerados. La lista muestra la distancia por el camino más corto. Para frenar, tocá el contador de pasos o presioná Escape.
+Tocá el minimapa, abrí **Plano** o presioná **M**. La flecha roja indica dónde estás. Tocá tierra para caminar o elegí uno de los 15 destinos numerados. La lista muestra la distancia en casillas. El recorrido automático corta en diagonal cuando el terreno lo permite. Para detenerte, tocá Frenar o presioná Escape.
 
 - **10 y 11**. Los campamentos norte y sur recuperan al equipo. Después de visitarlos podés viajar al instante desde el plano de esa zona.
 - **12**. Cada mirador guarda una historia y entrega 80 monedas y dos lazos en la primera visita.
@@ -25,10 +25,10 @@ Cuando hayas encendido los cinco faros y recuperado las cinco señales del Alba,
 
 ## Controles
 
-Mantené una flecha o WASD para avanzar y soltá para frenar al completar el paso. Podés girar mientras caminás. En el celular, mantené pulsada la cruceta y deslizá el dedo para cambiar de dirección.
+Arrastrá sobre el mapa para moverte en cualquier dirección. En el celular también podés usar la palanca inferior. Movela un poco para avanzar despacio y hasta el borde para alcanzar la velocidad máxima. Al soltarla frenás en el lugar, incluso entre casillas. Con teclado usá las flechas o WASD y combiná dos direcciones para avanzar en diagonal.
 
 - **Correr** alterna la velocidad y recuerda tu preferencia. También podés mantener Shift o X para correr temporalmente.
-- **Acción** cambia a **Interactuar** al pararte sobre un destino o mirarlo desde la casilla contigua. También sirven Z o espacio. La hierba alta sigue teniendo encuentros aleatorios.
+- **Acción** cambia a **Interactuar** al acercarte a un destino. También sirven Z o espacio. La hierba alta sigue teniendo encuentros aleatorios.
 - Tocá un destino en el mapa o el plano para caminar e interactuar al llegar. Podés redirigirte en marcha, tomar el control manual o usar **Frenar**.
 
 La bandera permite entrenar contra Elio. La casa cura al equipo y repone suministros básicos gratis. Desafiá a cada capitán en su torre y abrí Viaje para cambiar de zona.
