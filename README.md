@@ -25,7 +25,13 @@ Cuando hayas encendido los cinco faros y recuperado las cinco señales del Alba,
 
 ## Controles
 
-Tocá un destino o caminá con WASD y las flechas. La bandera permite entrenar contra Elio. La casa cura al equipo y repone suministros básicos gratis. Desafiá a cada capitán en su torre y abrí Viaje para cambiar de zona.
+Mantené una flecha o WASD para avanzar y soltá para frenar al completar el paso. Podés girar mientras caminás. En el celular, mantené pulsada la cruceta y deslizá el dedo para cambiar de dirección.
+
+- **Correr** alterna la velocidad y recuerda tu preferencia. También podés mantener Shift o X para correr temporalmente.
+- **Acción** cambia a **Interactuar** al pararte sobre un destino o mirarlo desde la casilla contigua. También sirven Z o espacio. La hierba alta sigue teniendo encuentros aleatorios.
+- Tocá un destino en el mapa o el plano para caminar e interactuar al llegar. Podés redirigirte en marcha, tomar el control manual o usar **Frenar**.
+
+La bandera permite entrenar contra Elio. La casa cura al equipo y repone suministros básicos gratis. Desafiá a cada capitán en su torre y abrí Viaje para cambiar de zona.
 
 Golpe recarga energía. Guardia reduce el daño y prepara la siguiente técnica. El rival anuncia sus ataques fuertes. Usá un lazo cuando le queden pocos PS a una criatura silvestre. Podés conservar un ejemplar por familia. Las primeras seis criaturas ganan experiencia y las formas básicas originales evolucionan al alcanzar el nivel 8. Las nuevas evolucionan al 12. Si las capturás por encima del umbral, subí un nivel más. Solumbre y Lunaria no evolucionan.
 
