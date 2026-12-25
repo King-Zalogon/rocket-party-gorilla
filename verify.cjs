@@ -291,4 +291,69 @@ articulated(context,6,0,0,96,false,1,'talent',.4)
 effect(context,6,'talent',.4,12,30,90,80)
 assert.equal(transforms,countBefore)
 console.log('48 animaciones, 25 talentos, 240 demostraciones, movimiento reducido y partida sin cambios OK')
+// Input and rendering should agree on arrival regardless of display refresh.
+reduced=false
+Math.random=()=>.99
+const keyDown=(key,repeat=false)=>window.onkeydown({key,repeat,preventDefault(){}})
+const keyUp=key=>window.onkeyup({key})
+function walkFixture(){
+ start(0);runMode=false;zoom=false
+ // A flat clearing for exact motion tests, independent of terrain generation.
+ for(let y=14;y<=24;y++)for(let x=7;x<=26;x++)tiles[y][x]=2
+}
+for(let fps of [30,60,90,120,144]){
+ walkFixture();keyDown('ArrowRight')
+ let oldX=camera()[0]
+ for(let i=0;i<fps;i++){
+ if(i%4===0)keyDown('ArrowRight',true)
+ advanceWalk(1/fps)
+ const px=camera()[0]
+ assert(Math.abs(px-oldX-20/.194/fps)<1e-6)
+ oldX=px
+ }
+ assert.equal(s.x,15)
+ keyUp('ArrowRight');advanceWalk(.2)
+ assert(!motion);assert.equal(s.x,16)
+}
+walkFixture()
+keyDown('D');keyUp('D')
+advanceWalk(.097)
+assert.equal(s.x,10);assert.equal(camera()[0],220)
+keyDown('w');keyUp('w')
+advanceWalk(.098);assert.equal(s.x,11);assert.equal(face,1)
+advanceWalk(.2);assert.equal(s.y,18);assert(!motion)
+keyDown('Shift');keyDown('s');assert.equal(motion.duration,.116)
+stopInput();advanceWalk(.3);assert(!motion);assert.equal(s.y,19)
+tiles[19][12]=0;keyDown('d');advanceWalk(.3)
+assert(!motion);assert.equal(s.x,11);assert.equal(face,2);keyUp('d')
+walkFixture();const rect7={left:30,top:10,width:150,height:150}
+for(const [x,y,d] of [[105,15,1],[35,85,3],[175,85,2],[105,155,0],[105,85,null]])assert.equal(pointDirection(x,y,rect7),d)
+stub.getBoundingClientRect=()=>rect7
+padPointer=8
+steer({pointerId:8,clientX:175,clientY:85});advanceWalk(.09)
+steer({pointerId:8,clientX:105,clientY:15});advanceWalk(.14)
+assert.equal(face,1);assert(motion)
+steer({pointerId:8,clientX:105,clientY:85});advanceWalk(.25)
+assert(!motion);assert.deepEqual([s.x,s.y],[11,18])
+walkFixture();reach(20,19);advanceWalk(.07);reach(12,17)
+for(let i=0;i<60;i++)advanceWalk(1/60)
+assert.deepEqual([s.x,s.y],[12,17]);assert(!motion)
+reach(24,17);advanceWalk(.05);keyDown('Escape');advanceWalk(.24)
+assert.equal(s.x,13);assert(!motion)
+keyDown('s');go('plan');assert(!motion);assert(!heldKeys.size)
+go('map');advanceWalk(.1);assert.equal(s.y,17)
+walkFixture();sites[9]=[12,19];keyDown('d');keyUp('d');advanceWalk(.2)
+assert.equal(targetSite(),9);assert(!found(9));keyDown('z');assert(found(9))
+walkFixture();sites[9]=[11,19];reach(11,19);advanceWalk(.1)
+assert(!found(9));advanceWalk(.04);assert(found(9));assert(!motion)
+start(0);s.wins=5;s.decisions.fill(1)
+for(let z=0;z<5;z++){
+ travel(z)
+ for(let d=0;d<3;d++){
+ enter(d);const [x,y]=sites[11];reach(x,y)
+ for(let n=0;n<300&&(motion||path.length);n++)advanceWalk(.05)
+ assert.deepEqual([s.x,s.y],[x,y]);assert(found(11));assert.equal(page,'map')
+ }
+}
+console.log('Movimiento 30–144 Hz, giro en cola, carrera, cruceta, colisiones, cancelación y llegada en 15 mapas OK')
 `)
