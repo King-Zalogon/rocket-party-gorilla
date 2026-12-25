@@ -4,6 +4,17 @@
 
 Elegí un compañero y encendé los cinco faros para que la flota vuelva al puerto. Después del final podés seguir explorando y completar las 48 entradas del atlas.
 
+## Explorar las islas
+
+Las cinco islas y las diez zonas del Alba tienen mapas de 57 × 36 casillas. Hay 20.839 casillas transitables en total. La posición de las partidas anteriores se adapta al nuevo terreno al cargar. Si queda sobre agua, retomás en el punto de llegada de esa zona.
+
+Tocá el minimapa, abrí **Plano** o presioná **M**. La flecha roja indica dónde estás. Tocá tierra para caminar o elegí uno de los 15 destinos numerados. La lista muestra la distancia por el camino más corto. Para frenar, tocá el contador de pasos o presioná Escape.
+
+- **10 y 11**. Los campamentos norte y sur recuperan al equipo. Después de visitarlos podés viajar al instante desde el plano de esa zona.
+- **12**. Cada mirador guarda una historia y entrega 80 monedas y dos lazos en la primera visita.
+- **13 y 14**. Buscá criaturas en la pradera o probá la guarida con rivales tres niveles más fuertes.
+- **15**. El muelle conecta las zonas de la isla. Para entrar al segundo mapa del Alba primero tenés que tomar la decisión del capítulo.
+
 ## El sexto barco
 
 Abrí **Bitácora** y elegí **Una campana de más** para investigar la desaparición de Inés. El primer capítulo está disponible al llegar a Puerto Miel. Los demás se habilitan junto con sus islas. Si ya terminaste la campaña original, podés investigar directamente las cinco costas.
@@ -20,7 +31,7 @@ Golpe recarga energía. Guardia reduce el daño y prepara la siguiente técnica.
 
 ## Cámara, música y formación
 
-Elegí **Acercar** para seguir a tu personaje y tocá el minimapa para caminar a un punto lejano. El menú ⚙ permite reducir el movimiento o controlar el volumen. Tocá ♪ en cada sesión para activar el sonido. Los dos temas instrumentales originales duran 30 segundos cada uno y se reproducen en bucle.
+La cámara sigue al personaje en las dos escalas. Elegí **Acercar** para ver más detalle. El menú ⚙ permite reducir el movimiento o controlar el volumen. Tocá ♪ en cada sesión para activar el sonido. Los dos temas instrumentales originales duran 30 segundos cada uno y se reproducen en bucle.
 
 En Equipo → Ordenar equipo, seleccioná dos criaturas para intercambiar posiciones. Las seis primeras forman el grupo activo. Podés llevar una criatura de la reserva a cualquier puesto sin cambiar al líder.
 
