@@ -42,10 +42,21 @@ header{letter-spacing:1px}#audio{font:13px system-ui;padding:4px 8px}
 .pic{filter:drop-shadow(0 6px 0 #07152255)}
 @media(min-width:760px){main{max-width:min(820px,83vh)}}
 @media(max-width:420px){#status{max-width:44%;text-align:right}header{letter-spacing:0}.pad{grid-template-columns:repeat(3,62px)}.pad button{height:42px}}
+h1{font-size:clamp(32px,7vw,72px);text-shadow:0 3px #ad5142,0 6px #322242,0 7px 18px #18072a}
+h1 span{background:#122537dd;border:1px solid #ffe4b0;border-radius:40px;width:fit-content;letter-spacing:2px;margin:14px auto;padding:5px 14px}
+.pic{image-rendering:auto;max-width:144px}#sea{image-rendering:auto}
+nav{grid-template-columns:repeat(5,1fr)}
+nav:has(button:nth-child(4):last-child){grid-template-columns:repeat(4,1fr)}
+.book{max-width:590px;margin:12px auto;text-align:left;line-height:1.55}
+.book p{margin:.9em 0}.book .pic{float:right;width:32%;margin:0 0 8px 12px}
+.book h2{font-size:23px}.book button{margin:5px 0;width:100%;clear:both;display:block}
+.scene{background-color:#0c2636;background-size:200% 300%;height:clamp(100px,22vw,210px);border-radius:10px;margin:8px 0}
+@media(max-width:440px){nav button{font-size:12px;padding:10px 1px}#status{font-size:10px}.book{padding:12px}}
 </style>
 <main><header>✦ CALA LUMBRE<button id=audio aria-label="Activar efecto de ataque">♪ OFF</button><div id=status></div></header>
 <section><canvas id=sea width=380 height=240></canvas><div id=overlay></div></section>
 <div aria-live=polite id=panel></div><input hidden type=file id=file accept=".json"></main>
+<script src="sheet0.js"></script><script src="sheet1.js"></script><script src="sheet2.js"></script><script src="ocean.js"></script>
 <script>
 'use strict'
 const $=id=>document.getElementById(id), sea=$('sea'), c=sea.getContext('2d'),panel=$('panel')
@@ -57,7 +68,8 @@ const captains=['Lina','Tilo','Ambar','Nilo','Vera']
 const foes=[[6,2],[8,12,14],[13,10,1],[15,17,7],[9,11,19,20]]
 const wild=[[2,6,4,8],[12,4,14,0],[10,8,0,16],[16,18,6,14],[18,10,12,20]]
 const moves=['Centella','Zarzal','Resaca','Arco','Derrumbe']
-const type=i=>Math.floor(i/2)%5, name=m=>species[m.i],kind=m=>types[type(m.i)]
+species.push('Lunaria','Coralín','Cervarrecife','Velín','Tajamar','Carboncho','Volcazán','Orquí','Floráculo','Nimbel','Tronero','Púal','Cardón','Ajito','Picanteón','Nevín','Glaciarca','Grillín','Saltavolt','Fosilín','Templuga','Bambú','Bosquén','Mechín','Minabismo','Eco','Cavernal')
+const type=i=>i<21?Math.floor(i/2)%5:i===21?2:[1,2,0,1,3,1,0,2,3,4,1,0,4][Math.floor((i-22)/2)], name=m=>species[m.i],kind=m=>types[type(m.i)]
 const ink='#24213c',cream='#fff0ba'
 function rect(g,x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
 function oval(g,x,y,w,h,col){
@@ -70,51 +82,38 @@ function poly(g,col,...p){
  if((p[i+1]>y)!=(p[j+1]>y))xs.push(Math.round(p[i]+(y-p[i+1])*(p[j]-p[i])/(p[j+1]-p[i+1])))}
  xs.sort((a,b)=>a-b);for(let k=0;k<xs.length;k+=2)rect(g,xs[k],y,xs[k+1]-xs[k]+1,1,col)
  }}
-const art=[]
-function sprite(i){
- if(art[i])return art[i]
- let a=document.createElement('canvas');a.width=a.height=64;let g=a.getContext('2d')
- let f=Math.floor(i/2),t=type(i),u=colors[t],d=shades[t],e=i%2||i===20
- const o=(...p)=>oval(g,...p),p=(...q)=>poly(g,...q),r=(...q)=>rect(g,...q)
- function ball(x,y,w,h,col=u,s=d){o(x,y,w,h,ink);o(x,y,w-2,h-2,s);o(x,y-2,w-3,h-4,col)}
- function leaf(x,y,b,z,col=u){p(ink,x-5,y,x-6,y-7,b,z,x+6,y-6,x+4,y+2);p(col,x-3,y,x-4,y-6,b,z+4,x+4,y-5,x+2,y)}
- if(e){
- u=['#ff9b38','#b4e957','#79f4de','#fff064','#edbcfa','#ff5659','#74e6af','#90a6ff','#f8bc65','#b0a0ff','#ffab50'][f]
- d=['#a82741','#46733d','#31659b','#bc5927','#77427f','#98385d','#246a73','#423496','#984a32','#554290','#aa3845'][f]
- if(f===0){for(let j=0;j<4;j++)leaf(11+j*7,48,2+j*9,5+j*3,j%2?cream:d)}
- if(f===1){for(let j of [12,29,48]){ball(j,19,12,13,u,d);o(j,14,7,5,cream)}}
- if(f===2){for(let j of [9,15,23]){ball(j,22-j%7,7,8,cream,u);o(j-2,18-j%7,2,2,'white')}}
- if(f===4||f===9){for(let j of [10,54]){p(ink,j-9,45,j-6,13,j+5,7,j+9,44);p(d,j-6,41,j-4,15,j+3,12,j+6,41);r(j-4,22,8,4,cream)}}
- if(f===6){for(let j of [10,20,30])leaf(j,36,j-6,3+j%6,'#42c99a')}
- if(f===7){for(let j of [8,16,24,50,57]){ball(j,48,6,10,d,ink);o(j,52,3,3,cream)}}
+const sheets=[]
+if(typeof Image!=='undefined')for(let src of [window.sheet0,window.sheet1,window.sheet2,window.scenery]){
+ let img=new Image();sheets.push(img);img.onload=()=>{refreshArt();paint(tick)};img.src=src
 }
- if([7,11,17,20].includes(i)){for(let j of [-1,1]){p(ink,32+j*9,45,32+j*30,36,32+j*24,33,32+j*31,13,32+j*7,26);p(d,32+j*10,42,32+j*26,36,32+j*20,33,32+j*28,18,32+j*9,28);p(cream,32+j*12,36,32+j*24,23,32+j*17,35)}}
- if(f===0){ball(14,38,12,12);leaf(14,36,9,12);leaf(12,38,17,21,cream)}
- if(f===2||f===7){ball(17,42,14,9);leaf(10,42,3,19);leaf(14,38,21,19,cream)}
- if(f===3||f===8){for(let j of [15,49]){ball(j,26,12,17,cream,u);ball(j,44,10,10);o(j,25,5,7,d)}}
- if(f===6){ball(19,33,16,19);ball(18,30,10,11,cream);o(20,32,5,5,d)}
- if(f===9){for(let j of [10,54]){ball(j,36,9,12);p(ink,j-8,32,j-6,16,j,26,j+7,17,j+8,33)}}
- if(f===10){for(let j=0;j<12;j++){let x=Math.round(32+25*Math.sin(j*.524)),y=Math.round(32+25*Math.cos(j*.524));ball(x,y,5,6,cream,u)}}
- let x=[0,2,5,6,7].includes(f)?37:32,y=f===5?21:31
- if(f===5){r(27,38,4,19,ink);r(36,38,4,19,ink);ball(30,38,12,10);r(32,21,8,18,d);p(ink,42,20,63,29,43,28);p(cream,43,22,57,27,43,26)}
- else if(f!==10){for(let j of [x-10,x+8])ball(j,51,7,5,cream,d);ball(x-2,41,f===3?10:16,13);o(x,43,8,7,cream)}
- if(f===0||f===1||f===8){leaf(x-10,y-4,x-21,7);leaf(x+9,y-3,x+15,6)}
- if(f===1||f===6){leaf(x,y-9,x-10,3,'#52bf78');leaf(x+2,y-8,x+15,5,'#bbe960')}
- if(f===2){for(let j of [-1,1]){ball(x+j*15,29,8,10);o(x+j*16,29,4,5,cream)}}
- if(f===3||f===7||f===8){for(let j of [-1,1]){r(x+j*9,11,2,15,ink);ball(x+j*9,11,5,6,cream)}}
- if(f===4||[1,7,11,17,19,20].includes(i)){leaf(x,y-9,x,1,cream);if(f===4){leaf(x-11,27,x-16,8);leaf(x+11,27,x+16,8)}}
- ball(x,y,f===5?12:17,f===10?18:14,f===10?ink:u)
- if(f===0||f===2||f===1)o(x+1,y+5,11,5,cream)
- for(let j of [-1,1]){let b=x+j*8+1;o(b,y,3,4,f===10?cream:ink);r(b-1,y-2,2,2,'white');if(e)p(ink,b-5*j,y-2,b+5*j,y-8,b+4*j,y-4);else r(b-2,y+5,5,2,'#f69477')}
- r(x,y+4,3,2,f===10?cream:ink)
- if(f===1||f===9)for(let j of [-1,1])ball(x+j*13,44,7,7,cream,d)
- if(e&&i!==20){
- for(let j of [-1,1])p(cream,x+j*10,y+7,x+j*15,y+2,x+j*13,y+8)
- p(ink,x,y-4,x-4,y-10,x,y-14,x+4,y-10);p(cream,x,y-6,x-2,y-10,x,y-12,x+2,y-10)
- }
- return art[i]=a
+const cuts=[
+ [[0,305,622,900,1254],[0,282,634,900,1254],[0,274,642,891,1254],[0,259,618,868,1254]],
+ [[0,300,640,911,1254],[0,302,650,910,1254],[0,280,640,896,1254],[0,261,630,895,1254]],
+ [[0,301,623,905,1254],[0,278,642,891,1254],[0,269,633,899,1254],[0,276,616,874,1254]]
+]
+const rows=[[0,310,618,916,1254],[0,295,617,918,1254],[0,310,605,912,1254]]
+function draw(g,i,x,y,w,flip=false){
+ const k=i>>4,img=sheets[k],j=i%4,r=(i%16)>>2
+ if(!img?.naturalWidth)return
+ const xs=cuts[k][r],ys=rows[k],sc=img.naturalWidth/1254
+ let a=xs[j],b=ys[r],sw=xs[j+1]-a,sh=ys[r+1]-b
+ if(i===24){sw=296;sh=290}
+ if(i===25){a=292;sw=344}
+ if(i===15){a=875;sw=379}
+ const scale=w/Math.max(sw,sh)
+ g.save();g.imageSmoothingEnabled=true;g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1)
+ g.drawImage(img,a*sc,b*sc,sw*sc,sh*sc,-sw*scale/2,w/2-sh*scale,sw*scale,sh*scale);g.restore()
 }
-function draw(g,i,x,y,w,flip=false){g.save();g.imageSmoothingEnabled=false;g.translate(Math.round(x),Math.round(y));if(flip)g.scale(-1,1);g.drawImage(sprite(i),-w/2,-w/2,w,w);g.restore()}
+function refreshArt(){
+ for(let a of document.querySelectorAll('.pic')){let g=a.getContext('2d');g.clearRect(0,0,128,128);draw(g,+a.dataset.i,64,64,128)}
+}
+function vista(k){
+ const img=sheets[3]
+ if(!img?.naturalWidth)return false
+ let w=img.naturalWidth/2,h=img.naturalHeight/3
+ c.drawImage(img,w*(k%2)+3,Math.floor(k/2)*h+3,w-6,h-6,0,0,380,240)
+ return true
+}
 const R=(...a)=>rect(c,...a),O=(...a)=>oval(c,...a),P=(...a)=>poly(c,...a)
 const noise=n=>Math.abs(Math.sin(n*123.17+42)*345.71)%1
 function lighthouse(x,y){
@@ -152,7 +151,14 @@ const perks=['Empezás con 4 de energía.','Guardia recupera 6 PS.','Golpe infli
 const notes=['La aguja de la brújula gira al pasar los barcos. El último marcó este rumbo.','Una garza dejó semillas bajo el cristal. Si les llega luz, el bosque volverá a crecer.','La ceniza tapó los espejos. El calor todavía puede atravesar la piedra.','El viento arrancó los cables de la antena. Las plumas de Voltala guardan una última carga.','Hay una luz detrás del vidrio. Alguien sigue enviando señales desde el otro lado.']
 const talents=['Ascuas','Brote vital','Remolino','Sobrecarga','Bastión','Ala roja','Injerto','Neblina','Cortocircuito','Pinza','Eclipse']
 const hints=['Quema 3 turnos','Cura al equipo','Frena al rival 3 turnos','Duplica el próximo golpe','Absorbe el próximo impacto','Doble daño con poca vida','Drena la mitad del daño','Atrapa mejor y deja 1 PS','Cancela el ataque rival','Más daño si te superan en PS','Consume la carga restante']
-const family=m=>Math.floor(m.i/2)
+const family=m=>m.i===21?24:Math.floor(m.i/2)
+const solitary=i=>i===20||i===21
+const adult=i=>i%2===1&&i!==21
+const baseId=i=>adult(i)?i-1:i
+const levelAt=i=>i<20?8:12
+talents.push('Ramaje','Estocada','Avalancha','Perfume','Tormenta','Espinas','Pimienta','Témpano','Rebote','Santuario','Siesta','Detonación','Sonar','Claro de luna')
+hints.push('Cura y debilita','Ignora coraza','Gasta 8 PS sin caer','Facilita la captura','+2 energía','Bloquea y quema','Quema 4 turnos','Bloquea y debilita','Golpea y recarga','Cura al grupo','Cura la mitad de tus PS máximos','Más daño con poca vida','Anula la defensa y debilita','Potencia y cura')
+
 const has=k=>s.charm===k
 const lore=[
  'Se ovilla dentro de las chimeneas apagadas. Con la cola encendida, guía a las lanchas entre la niebla.',
@@ -167,16 +173,147 @@ const lore=[
  'Sus pinzas cortan roca, pero pueden levantar una burbuja sin romperla.',
  'Durante el eclipse guarda el último rayo de sol. Si el faro se apaga, vuelve a encenderlo desde adentro.'
 ]
+lore.push(
+ 'Su cornamenta guarda huevos de peces. Cuando sube la marea se queda inmóvil para que nazcan a salvo.',
+ 'Corta las redes abandonadas con el pico. Los pescadores le deben más de un rescate.',
+ 'Un carbón encendido bajo el hocico le permite rastrear las vetas de azufre.',
+ 'El perfume de sus pétalos esconde un par de filos. Se pliega hasta parecer un capullo.',
+ 'En días de tormenta se juntan en las cumbres. La carga de sus rizos alimentaba el primer faro.',
+ 'Cada flor del lomo marca una sequía que sobrevivió. Sus espinas se cierran al oír pasos.',
+ 'Deja semillas picantes en las grietas cálidas. Sus huellas brillan al anochecer.',
+ 'Sus bigotes leen las corrientes bajo el hielo. Reconoce un barco por la vibración del casco.',
+ 'Frota las patas para avisar si se acerca una ola. Tres chasquidos significan peligro.',
+ 'En su caparazón se conservan las únicas ruinas que sobrevivieron a la primera inundación.',
+ 'Duerme abrazado a una caña. Al despertar la planta donde haya oído correr agua.',
+ 'Se infla para flotar junto a las boyas. En la oscuridad es fácil confundir su mecha con una señal.',
+ 'Traza mapas con los ecos. Puede volver a una cueva aunque la entrada esté bajo el agua.',
+ 'Cada noche cose con luz las rutas que el sol borró del mar. Nunca se posa dos veces en el mismo mástil.'
+)
 let detail=0
 let sites=routes[0],tiles=[],puzzle=[],fx=null
+// Los índices 0, 1, 2, 3 y 8 son regreso, testigo, guardián, pista y alijo.
+const coves=[
+ [[2,5],[15,3],[9,7],[5,2],[4,8],[8,3],[13,8],[16,6],[10,2]],
+ [[2,5],[9,2],[15,7],[6,9],[4,2],[11,8],[15,3],[7,5],[16,9]],
+ [[2,5],[16,8],[12,3],[5,8],[5,3],[9,9],[14,6],[10,5],[16,2]],
+ [[2,5],[7,8],[15,3],[12,8],[4,2],[7,4],[11,2],[16,7],[4,9]],
+ [[2,5],[8,3],[14,9],[16,4],[6,7],[11,6],[13,2],[4,3],[9,9]],
+ [[2,5],[13,7],[9,4],[16,2],[5,2],[7,8],[16,9],[12,3],[3,9]],
+ [[2,5],[16,2],[8,9],[11,3],[3,8],[6,2],[15,7],[10,6],[16,9]],
+ [[2,5],[13,2],[15,8],[7,4],[4,8],[8,2],[12,7],[16,5],[9,9]],
+ [[2,5],[14,6],[6,3],[10,8],[4,9],[10,2],[16,3],[7,6],[16,9]],
+ [[2,5],[9,5],[16,5],[9,2],[5,3],[5,8],[13,3],[13,8],[9,9]]
+]
+const coastNames=['Bajos del Astillero','Gruta de Nácar','Canal de los Juncos','Jardín Sumergido','Salinas de Óxido','Fragua Hundida','Paso del Granizo','Observatorio de Nubes','Bahía sin Estrellas','Templo de la Luna']
+const coastWild=[[22,24,4,44],[40,46,22,24],[28,42,12,22],[32,40,28,42],[26,34,44,8],[44,32,26,34],[30,38,36,6],[36,46,30,38],[46,40,24,14],[21,44,22,36]]
+const witnesses=['Mara, carpintera del puerto','Tilo, guardabosques','Ámbar, fogonera','Nilo, operador de radio','Vera, guardiana del faro']
+const chapters=[
+ ['Una campana de más','Mara te entrega el badajo de una campana. «Conté cinco barcos al zarpar. Anoche escuché seis campanas. La última sonaba debajo del muelle».','Entre los tablones encontrás un salvavidas del Alba, el barco de tu hermana Inés. Al dorso hay una palabra escrita con brea. ABAJO.','Reparar la lancha de rescate','Seguir el rastro de escamas','Mara saca del agua un cuaderno empapado.','Un Coralín te guía hasta un cuaderno entre las algas.','La última página dice «Entramos al canal para salvar una bandada. Si tardamos, no prendan la luz blanca».'],
+ ['Las marcas del agua','Tilo levanta la corteza de un árbol. «Inés dibujó acá el mapa del canal cuando éramos chicos. Mirá cuántas líneas agregó».','Las líneas nuevas coinciden con surcos en el barro. Son nidos. La luz blanca del faro atrae a las crías hacia las hélices.','Abrir un paso para los botes','Mover los nidos con Tilo','Los remeros encuentran un trozo del espejo del faro.','Una Orquí desentierra un trozo del espejo del faro.','Al mirarlo de costado distinguís dos señales superpuestas. Alguien alteró el rumbo de la flota.'],
+ ['La firma en el vidrio','Ámbar apaga el horno cuando ve el fragmento. «Ese corte es mío. Vera me pidió dos lentes. Dijo que era para ahorrar combustible».','En un molde enfriado quedó la impresión de una polilla. Hay un segundo vidrio intacto y apenas queda calor para fundirlo una vez.','Forjar una baliza de rescate','Tallarlo como un ala','La baliza transmite una voz entrecortada.','El ala vibra con una voz que reconocés.','«Soy Inés. Estamos vivos. El Alba quedó del otro lado del arrecife. Nilo conoce la frecuencia».'],
+ ['La guardia de Nilo','Nilo deja dos tazas sobre la mesa. Una tiene el nombre de tu hermana. «Le prometí que no iba a dejar de llamarla».','Una cinta grabada revela que Vera ordenó apagar el haz blanco. La tormenta arrancó la antena antes de que pudiera explicar por qué.','Avisar primero a los remolcadores','Transmitir el canto de las crías','Los remolcadores triangulan la posición del Alba.','Las criaturas responden dibujando un camino de chispas.','La voz de Inés vuelve sin ruido. «El arrecife se mueve. Es un animal dormido. Busquen la entrada bajo la torre».'],
+ ['La sexta señal','Vera te espera sin uniforme. «Apagué la luz para que Lunaria no despertara bajo los barcos. Creí que podía arreglarlo sola. Dejé a tu hermana ahí abajo».','En el pedestal hay dos ranuras. Una tiene forma de timón y otra de ala. El vidrio que falta está entre las patas del guardián.','Preparar el convoy de remolque','Llamar a las criaturas del canal','El convoy mantiene los barcos lejos del arrecife.','Las crías se alejan de las hélices siguiendo el canto.','Al unir los cristales aparece un sexto haz. Inés pide que elijas cómo guiar al Alba.']
+]
+const seals=[[23,25],[29,43],[27,35],[31,37],[47,21]]
+const span=(z,d)=>z*2+d-1
+const area=()=>span(s.z,s.depth)
+const areaTitle=()=>s.depth?coastNames[area()]:zones[s.z]
+const available=(z,d)=>z<=s.wins&&(!d||d===1||s.decisions[z]>0)
+const locals=()=>s.depth?coastWild[area()].map(i=>i===21&&!s.finale?46:i):wild[s.z]
+function habitats(i){
+ let list=[]
+ for(let z=0;z<5;z++)for(let d=0;d<3;d++){
+ let k=span(z,d)
+ if((d?coastWild[k]:wild[z]).includes(i))list.push({z,d,title:d?coastNames[k]:zones[z]})
+ }
+ return list
+}
+function enter(d){
+ if(!available(s.z,d))return
+ s.depth=d;s.x=3;s.y=6;prepare();world(areaTitle()+' · '+task())
+}
+function task(){
+ let z=s.z
+ if(!s.depth)return goal()
+ if(s.cleared.includes(z))return ready()&&!s.finale?'Abrí Bitácora para decidir el destino del Alba.':'Señal recuperada · Revisá la bitácora.'
+ if(!s.clues.includes(z))return z?'Investigá el pergamino · '+challenges[z][0]:'Buscá el pergamino dorado.'
+ if(!s.decisions[z])return 'Hablá con '+witnesses[z].split(',')[0]+' junto al signo de pregunta.'
+ if(s.depth===1)return 'Entrá a '+coastNames[2*z+1]+' desde Bitácora.'
+ return 'Desafiá al guardián de la bandera roja.'
+}
+const ready=()=>s.wins===5&&s.cleared.length===5
+function decide(n){
+ if(s.decisions[s.z]||!s.clues.includes(s.z))return
+ s.decisions[s.z]=n
+ if(n===1)s.tea+=3
+ else s.nets+=5
+ save();go('chapter')
+}
+// Los desafíos no consumen objetos. Una pista resuelta se guarda para siempre.
+const challenges=[
+ null,
+ ['El vivero seco','Los huevos se secan fuera del agua. Abrí primero el canal del mar, inundá los surcos y recién entonces levantá la red.',['Inundar surcos','Levantar la red','Abrir canal'],[2,0,1],'La arena absorbe el agua. Probá otra vez desde el canal.'],
+ ['El taller de Ámbar','El molde está frío. Un papel dice «Fundí dos partes de vidrio rojo por cada parte de vidrio azul. El azul va en el medio».',['Vidrio azul','Vidrio rojo'],[1,0,1],'La lente se resquebraja. Ámbar te alcanza otro molde.'],
+ ['El mensaje de radio','La transmisión llega al revés. Reproducí los pulsos desde el último hasta el primero.',['Corto','Largo','Silencio'],[1,0,2,0,0],'Interferencia. Volvé a leer la transmisión desde el final.'],
+ ['La puerta de las mareas','Girás el disco del faro. Las inscripciones dicen «La luna precede al alba. El ocaso sigue al sol. El sol nace justo después del alba».',['Sol','Ocaso','Alba','Luna'],[3,2,0,1],'La puerta vuelve a cerrarse. Empezá por la noche.']
+]
+let progress=0,notice=''
+function inspectClue(){
+ if(!s.z||s.clues.includes(s.z))return recoverClue()
+ progress=0;notice='';go('challenge')
+}
+function inputClue(i){
+ let [title,brief,options,seq,error]=challenges[s.z]
+ if(i!==seq[progress]){progress=0;notice=error}
+ else{progress++;notice='';if(progress===seq.length)return recoverClue()}
+ render()
+}
+function challenge(){
+ let [title,brief,options,seq]=challenges[s.z]
+ return '<div class="book box"><div class=crest>'+areaTitle()+'</div><h2>'+title+'</h2><p>'+brief+'</p>'+
+ (s.z===3?'<p><b>Recibido · Corto / Corto / Silencio / Corto / Largo</b></p>':'')+
+ info(notice||seq.map((i,j)=>j<progress?options[i]:'◇').join(' → '))+
+ options.map((label,i)=>btn(label,()=>inputClue(i))).join('')+back()+'</div>'
+}
+function recoverClue(){
+ if(!s.clues.includes(s.z))s.clues.push(s.z)
+ save();go('chapter')
+}
+const crew=()=>s.decisions.filter(n=>n===1).length
+function ending(n){
+ if(!ready()||s.finale)return
+ s.finale=n;save();go('ending')
+}
+function story(){
+ let z=s.z,q=chapters[z],choice=s.decisions[z],done=s.cleared.includes(z)
+ let h='<div class="book box"><div class=scene></div><div class=crest>EL ALBA · '+(z+1)+' / 5</div><h2>'+q[0]+'</h2>'+pic(seals[z][choice===2?1:0])+'<b>'+witnesses[z]+'</b><p>'+q[1]+'</p>'
+ if(s.clues.includes(z))h+='<p>'+q[2]+'</p>'
+ else h+=btn('Buscar el pergamino',()=>{enter(1);reach(...sites[3])},'gold')
+ if(s.clues.includes(z)&&!choice)h+='<small>Tu decisión cambia el guardián y queda registrada.</small>'+btn(q[3]+' · +3 tés',()=>decide(1))+btn(q[4]+' · +5 lazos',()=>decide(2))
+ if(choice)h+='<b>'+q[choice+2]+'</b><p>'+q[4+choice]+'</p>'+(done?'<p>'+q[7]+'</p>'+btn('Volver a la bitácora',()=>go('log'),'gold'):btn('Ir a '+coastNames[z*2+1],()=>enter(2),'gold'))
+ return h+back()+'</div>'
+}
+function logbook(){
+ let h='<div class="book box"><div class=crest>BITÁCORA · '+s.cleared.length+' / 5</div><h2>El sexto barco</h2><p>'+(s.wins===5?'La flota volvió. En la lista de arribos falta un nombre, el Alba.':'Inés, tu hermana, salió de madrugada a bordo del Alba. Antes de zarpar dejó cinco coordenadas en tu mesa.')+' Investigá cada costa mientras encendés los faros.</p>'
+ if(ready())h+=s.finale?btn('Leer el desenlace',()=>go('ending')):'<b>Última decisión · El paso del Alba</b><p>La marea da tiempo para una sola maniobra. ¿Quién va a guiar el barco?</p>'+btn('Encender las balizas del convoy',()=>ending(1),'gold')+btn('Apagar las luces y seguir a Lunaria',()=>ending(2))
+ for(let j=0;j<5;j++){
+ h+=btn((s.cleared.includes(j)?'✓ ':'')+chapters[j][0]+'<small>'+zones[j]+(j>s.wins?' · Encendé el faro anterior':s.decisions[j]?' · '+chapters[j][2+s.decisions[j]]:'')+'</small>',()=>{if(j!==s.z)travel(j);go('chapter')},'',j>s.wins)
+ if(j<=s.wins)h+='<div class=choices>'+[1,2].map(d=>btn(coastNames[span(j,d)],()=>{s.z=j;enter(d)},'',!available(j,d))).join('')+'</div>'
+ }
+ return h+btn('Regresar al puerto',()=>enter(0))+back()+'</div>'
+}
+function epilogue(){
+ let convoy=s.finale===1
+ return '<div class="book box"><div class=crest>EL SEXTO BARCO · EPÍLOGO</div><h2>'+(convoy?'Las ventanas del puerto':'Un cielo bajo el mar')+'</h2>'+pic(21)+'<p>'+(convoy?'Cada familia enciende una lámpara. Los remolcadores siguen el reflejo de las ventanas, una a una, hasta que la proa del Alba asoma entre las rocas.':'La costa se apaga. Miles de alas diminutas dibujan una constelación bajo la quilla. Inés suelta el timón y la corriente trae al Alba a casa.')+'</p><p>'+(crew()>=3?'Mara y los remeros te esperan en el muelle. Con la madera de las lanchas construyen una escuela de rescate que lleva el nombre del barco.':'Los nidos sobreviven a la última ola. Tilo y Vera hacen del canal una reserva donde las crías aprenden a cruzar sin miedo.')+'</p><p>Inés te abraza con las manos todavía heladas. «La próxima vez venís conmigo». En tu bolsillo queda una escama de luna.</p><b>Lunaria apareció en el Templo de la Luna.</b>'+btn('Buscar a Lunaria',()=>{s.z=4;enter(2);reach(...sites[4])},'gold')+back()+'</div>'
+}
 function prepare(){
- sites=routes[s.z]
+ sites=s.depth?coves[area()]:routes[s.z]
  tiles=Array.from({length:12},()=>Array(19).fill(0))
  function land(x,y,value){if(x>0&&x<18&&y>0&&y<11)tiles[y][x]=Math.max(value,tiles[y][x])}
  const links=[[2,0,7,0,2,1,2,2],[7,8,6,0,2,5,5,0],[4,1,7,0,1,0,6,2],[6,4,4,0,4,2,2,5],[8,0,7,0,1,2,1,4]]
  for(let [j,[x,y]] of sites.entries()){
- for(let i=-2;i<=2;i++)for(let d=-2;d<=2;d++)if(i*i+d*d<=4+noise(j*25+i*5+d)*3)land(x+i,y+d,1)
- let [a,b]=j?sites[links[s.z][j-1]]:[3,6]
+ for(let i=-2;i<=2;i++)for(let d=-2;d<=2;d++)if(i*i+d*d<=(s.depth===2?1:s.depth?2:4)+noise(j*25+i*5+d)*3)land(x+i,y+d,1)
+ let [a,b]=j?sites[s.depth?(s.depth===2?[7,6,4,0,4,5,2,1]:[5,0,2,0,2,1,6,3])[j-1]:links[s.z][j-1]]:[3,6]
  while(x!==a||y!==b){
  land(x,y,2)
  if((j+s.z)%2?x!==a:y===b)x+=Math.sign(a-x)
@@ -194,22 +331,26 @@ function save(){
 }
 function read(raw){
  let v=JSON.parse(raw),int=Number.isInteger
- if(!v||!['z','wins','x','y','coins','tea','nets'].every(k=>int(v[k])&&v[k]>=0&&v[k]<1e7)||v.z>4||v.wins>5||v.z>v.wins||v.x>=19||v.y>=12||!Array.isArray(v.team)||!v.team.length||v.team.length>21||!v.team.every(m=>int(m.i)&&m.i>=0&&m.i<=20&&int(m.l)&&m.l>=1&&m.l<=30&&int(m.hp)&&m.hp>=0&&m.hp<=max(m)&&int(m.xp)&&m.xp>=0)||!v.team[0].hp||!['dex','boxes','rivals'].every(k=>Array.isArray(v[k])&&v[k].every(n=>int(n)&&n>=0&&n<=20)))throw Error()
+ if(!v||!['z','wins','x','y','coins','tea','nets'].every(k=>int(v[k])&&v[k]>=0&&v[k]<1e7)||v.z>4||v.wins>5||v.z>v.wins||v.x>=19||v.y>=12||!Array.isArray(v.team)||!v.team.length||v.team.length>48||!v.team.every(m=>int(m.i)&&m.i>=0&&m.i<48&&int(m.l)&&m.l>=1&&m.l<=30&&int(m.hp)&&m.hp>=0&&m.hp<=max(m)&&int(m.xp)&&m.xp>=0)||!v.team[0].hp||!['dex','boxes','rivals'].every(k=>Array.isArray(v[k])&&v[k].every(n=>int(n)&&n>=0&&n<48)))throw Error()
  v.sigils=Array.isArray(v.sigils)?[...new Set(v.sigils.filter(i=>int(i)&&i>=0&&i<5))]:[]
  v.charm=v.sigils.includes(v.charm)?v.charm:-1
  v.crown=v.crown===true
+ for(let key of ['clues','cleared','loot'])v[key]=Array.from(new Set((Array.isArray(v[key])?v[key]:[]).filter(n=>int(n)&&n>=0&&n<(key==='loot'?10:5))))
+ v.decisions=Array.from({length:5},(_,i)=>[1,2].includes(v.decisions?.[i])?v.decisions[i]:0)
+ v.depth=[1,2].includes(v.depth)&&(v.depth===1||v.decisions[v.z])?v.depth:0
+ v.finale=[1,2].includes(v.finale)?v.finale:0
  return v
 }
 try{s=read(localStorage.getItem(key));prepare()}catch{}
 function start(i){
- s={sigils:[],charm:-1,crown:false,z:0,x:3,y:6,team:[mon(i,4)],dex:[i],coins:60,tea:3,nets:6,wins:0,boxes:[],rivals:[]}
- prepare();world('Tocá una criatura para combatir. Debilitala y usá un lazo para sumarla al equipo. El cristal celeste guarda una reliquia.')
+ s={clues:[],decisions:[0,0,0,0,0],cleared:[],loot:[],depth:0,finale:0,sigils:[],charm:-1,crown:false,z:0,x:3,y:6,team:[mon(i,4)],dex:[i],coins:60,tea:3,nets:6,wins:0,boxes:[],rivals:[]}
+ prepare();world('Tocá una criatura para combatir. Debilitala y usá un lazo para sumarla al equipo. Abrí Bitácora para seguir a Inés.')
 }
 function heal(){for(let m of s.team)m.hp=max(m);s.nets=Math.max(s.nets,3);s.tea=Math.max(s.tea,1)}
 function world(str){fx=null;b=null;path=[];msg=str;page='map';render();save()}
 function go(p){page=p;path=[];render()}
 const btn=(label,fn,cls='',off=false)=>'<button class="'+cls+'" '+(off?'disabled':'')+' onclick="actions['+(actions.push(fn)-1)+']()">'+label+'</button>'
-const pic=i=>'<canvas class=pic width=64 height=64 data-i="'+i+'"></canvas>'
+const pic=i=>'<canvas class=pic width=128 height=128 data-i="'+i+'"></canvas>'
 const info=str=>'<div class=box id=msg>'+str+'</div>'
 const grid=str=>'<div class=grid>'+str+'</div>'
 const back=()=>btn('Volver',()=>go(b?'fight':'map'))
@@ -236,31 +377,37 @@ function wave(j){return gauntlet[j].map(i=>mon(i,18+j*2))}
 function render(){
  actions=[];let h='',ov='',map=page==='map',fight=page==='fight',home=page==='home'
  sea.parentNode.style.display=home||map||fight||page==='end'?'block':'none'
- $('status').textContent=home?'LAS CINCO SEÑALES':s?zones[s.z]+' · ✦ '+s.wins+'/5':''
+ $('status').textContent=home?'LAS CINCO SEÑALES':s?areaTitle()+' · ✦ '+s.wins+'/5':''
  if(home){
  ov='<h1>CALA LUMBRE<span>LAS CINCO SEÑALES</span></h1>'
  h=(s?btn('Continuar · '+zones[s.z],()=>world('Seguí tu viaje. '+goal()),'gold'):'')+
- '<h2>'+(s?'Nueva travesía':'Elegí a tu compañero')+'</h2><small>La flota está perdida en la niebla. Solo las cinco señales pueden traerla de vuelta.</small>'+
+ '<h2>'+(s?'Nueva travesía':'Elegí a tu compañero')+'</h2><small>Tu hermana Inés no volvió al puerto. Encendé los cinco faros y seguí sus pistas en la bitácora.</small>'+
  grid([0,2,4].map((i,j)=>btn(pic(i)+species[i]+'<small style="color:'+colors[j]+'">'+types[j]+' · '+['Ofensivo','Sanador','Defensivo'][j]+'</small>',()=>{if(!s||confirm('¿Reemplazar la partida guardada?'))start(i)})).join(''))+
  btn('Importar partida',()=>$('file').click())
  }else if(map){
- h=info(msg)+'<div class=row><div class=box>'+bar(current())+'</div><div class=box>◈ '+s.coins+' · '+s.nets+' lazos<small>'+goal()+'</small></div></div><nav>'+
- btn('Equipo',()=>go('team'))+btn('Atlas',()=>go('dex'))+btn('Refugio',()=>{heal();s.x=3;s.y=6;world('Descansaste en el refugio. Equipo recuperado.');go('shop')})+btn('Viaje',()=>go('travel'))+'</nav>'+
- '<div class=pad><div></div>'+btn('▲',()=>step(0,-1))+'<div></div>'+btn('◀',()=>step(-1,0))+btn('▼',()=>step(0,1))+btn('▶',()=>step(1,0))+'</div><small>Tocá un destino o usá las flechas · ◆ Reliquia · Bandera para entrenar · Punto dorado si te falta capturar.</small>'
+ h=(s.depth?'<div class=choices>'+btn('‹ Puerto',()=>enter(0))+btn('Capítulo '+(s.z+1),()=>go('chapter'))+'</div>':'')+info(msg)+'<div class=row><div class=box>'+bar(current())+'</div><div class=box>◈ '+s.coins+' · '+s.nets+' lazos<small>'+task()+'</small></div></div><nav>'+
+ btn('Equipo',()=>go('team'))+btn('Atlas',()=>go('dex'))+btn('Refugio',()=>{heal();s.x=3;s.y=6;world('Descansaste en el refugio. Equipo recuperado.');go('shop')})+btn('Viaje',()=>go('travel'))+btn('Bitácora',()=>go('log'))+'</nav>'+
+ (s.depth?'<small>Barco · Regresar &nbsp; ? · Testigo &nbsp; Rollo · Pista &nbsp; + · Alijo</small>':'')+'<div class=pad><div></div>'+btn('▲',()=>step(0,-1))+'<div></div>'+btn('◀',()=>step(-1,0))+btn('▼',()=>step(0,1))+btn('▶',()=>step(1,0))+'</div><small>Tocá un destino o usá las flechas · Punto dorado si te falta capturar · Bitácora para explorar otras costas.</small>'
+ }else if(page==='chapter')h=story()
+ else if(page==='log')h=logbook()
+ else if(page==='challenge')h=challenge()
+ else if(page==='ending')h=epilogue()
+ else if(page==='guardian'){
+ h='<div class="book box"><h2>Guardián · '+areaTitle()+'</h2>'+grid(guards().map(m=>'<div>'+pic(m.i)+name(m)+'<small>Nv. '+m.l+'</small></div>').join(''))+btn('Enfrentar al guardián',()=>battle('guardian'),'gold')+back()+'</div>'
  }else if(page==='puzzle'){
  h='<div class=crest>◆ CRISTAL DE SEÑAL</div><h2>'+relics[s.z]+'</h2>'+info(notes[s.z])+'<p>Encendé las nueve luces. Cada toque invierte la luz elegida y sus vecinas horizontales y verticales.</p><div style="max-width:300px;margin:auto">'+grid(puzzle.map((on,j)=>btn(on?'✦':'○',()=>turnLamp(j),'signal '+(on?'gold':''))).join(''))+'</div><small>Recompensa · '+perks[s.z]+'</small><br>'+btn('Reiniciar',openPuzzle)+' '+back()
  }else if(page==='relic'){
  h='<div class=box><h2>◆ '+relics[s.z]+'</h2><p>'+perks[s.z]+'</p>'+btn(has(s.z)?'Equipada':'Equipar',()=>equip(s.z),'gold',has(s.z))+' '+back()+'</div>'
  }else if(page==='team'){
  h=back()+'<h2>Equipo y reserva</h2><small>Los primeros seis combaten. Elegí quién va al frente. La experiencia se reparte entre los seis.</small>'
- s.team.forEach((m,j)=>{h+='<div class="row box">'+pic(m.i)+'<div>'+bar(m)+'<small>'+(j>=6?'Reserva · ':'')+(m.l===30?'Nivel máximo':'EXP '+m.xp+'/'+cost(m))+'<br>'+talents[family(m)]+' · '+hints[family(m)]+'</small></div>'+btn(j?'Liderar':'Líder',()=>{swap(j);if(b){b.boost=0;if(has(3)){msg='Cambio protegido.';go('fight')}else retaliate('Entra '+name(current())+'.')}else world(name(current())+' lidera el equipo.')},'',!j||!m.hp||!!b&&j>=6)+'</div>'})
+ s.team.forEach((m,j)=>{if(b&&j>=6)return;h+='<div class="row box">'+pic(m.i)+'<div>'+bar(m)+'<small>'+(j>=6?'Reserva · ':'')+(m.l===30?'Nivel máximo':'EXP '+m.xp+'/'+cost(m))+'<br>'+talents[family(m)]+' · '+hints[family(m)]+'</small></div>'+btn(j?'Liderar':'Líder',()=>{swap(j);if(b){b.boost=0;if(has(3)){msg='Cambio protegido.';go('fight')}else retaliate('Entra '+name(current())+'.')}else world(name(current())+' lidera el equipo.')},'',!j||!m.hp||!!b&&j>=6)+'</div>'})
  h+=back()
  }else if(page==='dex'){
- h=back()+'<h2>Atlas · '+s.dex.length+' / 21</h2><small>Ascua vence a Brote, Brote a Roca, Roca a Rayo, Rayo a Marea y Marea a Ascua.</small>'+grid(species.map((n,i)=>btn((s.dex.includes(i)?pic(i)+n:'◇ '+(i+1))+'<small>'+types[type(i)]+'<br>'+(i%2?'Evolución · Nv. 8':wild.map((w,j)=>w.includes(i)?zones[j]:'').filter(Boolean).join(', '))+'</small>',()=>{detail=i;go('entry')})).join(''))+back()
+ h=back()+'<h2>Atlas · '+s.dex.length+' / 48</h2><small>Ascua vence a Brote, Brote a Roca, Roca a Rayo, Rayo a Marea y Marea a Ascua.</small>'+grid(species.map((n,i)=>btn((s.dex.includes(i)?pic(i)+n:'◇ '+(i+1))+'<small>'+types[type(i)]+'<br>'+(adult(i)?'Evolución · Nv. '+levelAt(i):habitats(i).map(x=>x.title).join(' · '))+'</small>',()=>{detail=i;go('entry')})).join(''))+back()
  }else if(page==='entry'){
- let i=detail,f=Math.floor(i/2),base=2*f,known=s.dex.includes(i)
+ let i=detail,f=family({i}),base=baseId(i),known=s.dex.includes(i)
  h=btn('‹ Atlas',()=>go('dex'))+'<div class="banner box"><div class=crest>REGISTRO '+String(i+1).padStart(2,'0')+' · '+types[type(i)]+'</div>'+(known?pic(i)+'<h2>'+species[i]+'</h2><p>'+lore[f]+'</p><b>'+talents[f]+'</b><small>'+hints[f]+' · Una vez por combate</small>':'<h2>Por descubrir</h2>')+
- (i===20?'':'<p>'+(s.dex.includes(base)?species[base]:'???')+' → Nv. 8 → '+(s.dex.includes(base+1)?species[base+1]:'???')+'</p>')+'</div><h2>Hábitat de la forma inicial</h2>'+grid(zones.map((z,j)=>wild[j].includes(base)?btn(z,()=>{travel(j);reach(...sites[4+wild[j].indexOf(base)])},'',j>s.wins):'').join(''))+back()
+ (solitary(i)?'':'<p>'+(s.dex.includes(base)?species[base]:'???')+' → Nv. '+levelAt(i)+' → '+(s.dex.includes(base+1)?species[base+1]:'???')+'</p>')+'</div><h2>Hábitat de la forma inicial</h2>'+grid(habitats(base).map(x=>btn(x.title,()=>{s.z=x.z;enter(x.d);reach(...sites[4+locals().indexOf(base)])},'',!available(x.z,x.d)||base===21&&!s.finale)).join(''))+back()
  }else if(page==='shop'){
  h='<h2>Refugio · ◈ '+s.coins+'</h2>'+info('Tu equipo recuperó todos los PS. Siempre te dejamos al menos tres lazos y un té.')+
  grid([['Lazo',10,'nets'],['Té',15,'tea']].map(([n,v,k])=>btn(n+' · '+s[k]+'<small>Comprar ◈ '+v+'</small>',()=>{s.coins-=v;s[k]++;render();save()},'',s.coins<v)).join('')+back())
@@ -280,28 +427,33 @@ function render(){
  btn('Lazo ×'+s.nets+'<small>'+(b.mode==='wild'?chance()+'%':'Duelo')+'</small>',capture,'',b.mode!=='wild'||!s.nets)+btn('Té ×'+s.tea+'<small>+35 PS</small>',()=>{s.tea--;restore(m,35);retaliate('Tomaste un té.')},'',b.mode==='trial'||!s.tea||m.hp===max(m))+btn('Cambio',()=>go('team'))+btn('Huir',()=>world('Te alejaste del encuentro.'),'',b.mode!=='wild')+'</nav>'
  }else if(page==='end'){
  ov='<h1>LUZ EN CASA<span>✦ ✦ ✦ ✦ ✦</span></h1>'
- h=info(msg+'<p>Uno a uno, los barcos entran en Puerto Miel. En la cubierta del último, tu familia agita un pañuelo. Esta noche nadie duerme en el puerto.</p>Fin de la travesía · Atlas '+s.dex.length+'/21')+btn('Seguir explorando',()=>world('Solumbre vive ahora junto al faro. ¡Completá el atlas!'),'gold')
+ h=info(msg+'<p>Uno a uno, los barcos entran en Puerto Miel. Tu familia te saluda desde cubierta. Pero nadie vio al Alba. En el muelle se oye una sexta campana. Abrí Bitácora para encontrar a Inés.</p>Fin de las cinco señales · Atlas '+s.dex.length+'/48')+btn('Seguir explorando',()=>world('Solumbre vive ahora junto al faro. ¡Completá el atlas!'),'gold')
  }
  $('overlay').innerHTML=ov;panel.innerHTML=h
- for(let a of document.querySelectorAll('.pic'))draw(a.getContext('2d'),+a.dataset.i,32,32,64)
+ if(page==='chapter'&&window.scenery){let el=document.querySelector('.scene');el.style.backgroundImage='url('+window.scenery+')';el.style.backgroundPosition=(s.z%2*100)+'% '+Math.floor(s.z/2)*50+'%'}
+ refreshArt()
  paint(tick);window.scrollTo(0,0)
 }
-function goal(){return s.wins===5?(!s.crown?'Copa disponible en Viaje':s.dex.length<21?'Completá el atlas':s.sigils.length<5?'Buscá los cristales':'♛ Maestría total'):s.z<s.wins?'Viajá a '+zones[s.wins]:'Vencé a '+captains[s.z]+' en la torre'}
+function goal(){return s.wins===5&&!s.finale?'Buscá al Alba en Bitácora':s.wins===5?(!s.crown?'Copa disponible en Viaje':s.dex.length<48?'Completá el atlas':s.sigils.length<5?'Buscá los cristales':'♛ Maestría total'):s.z<s.wins?'Viajá a '+zones[s.wins]:'Vencé a '+captains[s.z]+' en la torre'}
 function exportGame(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));a.download='Cala-Lumbre.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('file').onchange=async e=>{try{let v=read(await e.target.files[0].text());if(!s||confirm('¿Reemplazar la partida actual?')){s=v;prepare();world('Partida recuperada.')}}catch{alert('Archivo de partida inválido.')}e.target.value=''}
-function travel(j){s.z=j;s.x=3;s.y=6;prepare();world(zones[j]+' · '+goal())}
+function travel(j){s.depth=0;s.z=j;s.x=3;s.y=6;prepare();world(zones[j]+' · '+goal())}
 function swap(j){[s.team[0],s.team[j]]=[s.team[j],s.team[0]]}
 const cost=m=>12+m.l*3, bossLevel=j=>4+s.z*3+j
+function guards(){
+ let z=s.z,n=s.decisions[z]-1
+ return [seals[z][n],n===1?[41,23,45,39,25][z]:[47,33,35,37,21][z],...(z>1?[seals[z-1][n]]:[])].map((i,j)=>mon(i,6+z*3+j))
+}
 function battle(mode,id){
- let l=3+s.z*3
- b={mode,round:0,burn:0,boost:0,focus:0,block:0,trap:false,used:new Set(),label:{wild:'Silvestre',boss:captains[s.z],rival:'Grumete Elio',trial:'Copa · 1/3'}[mode],power:has(0)?4:2,turn:0,weak:0,
- queue:mode==='trial'?wave(0):mode==='boss'?foes[s.z].map((i,j)=>mon(i,bossLevel(j))):mode==='wild'?[mon(id,l+Math.floor(Math.random()*3))]:wild[s.z].slice(0,2).map(i=>mon(i,l+1))}
+ let l=3+s.z*3+s.depth
+ b={mode,round:0,burn:0,boost:0,focus:0,block:0,trap:false,used:new Set(),label:{guardian:'Guardián',wild:'Silvestre',boss:captains[s.z],rival:'Grumete Elio',trial:'Copa · 1/3'}[mode],power:has(0)?4:2,turn:0,weak:0,
+ queue:mode==='guardian'?guards():mode==='trial'?wave(0):mode==='boss'?foes[s.z].map((i,j)=>mon(i,bossLevel(j))):mode==='wild'?[mon(id,l+Math.floor(Math.random()*3))]:wild[s.z].slice(0,2).map(i=>mon(i,l+1))}
  msg=b.label+' · ¡Apareció '+name(enemy())+'! '+(mode==='wild'?'Bajale los PS para usar un lazo.':'Ganale a todo el equipo.')
  go('fight')
 }
 function restore(m,h){m.hp=Math.min(max(m),m.hp+h)}
 function intent(){
- let n=enemy(),big=b.turn%3===2,hard=b.mode==='boss'||b.mode==='trial'
+ let n=enemy(),big=b.turn%3===2,hard=b.mode==='boss'||b.mode==='guardian'||b.mode==='trial'
  let technique=hard&&b.turn%3===1
  let t=type(n.i)
  return {big,technique,t,title:big?moves[t]:technique?['Furia','Absorción','Oleaje','Descarga','Coraza'][t]:'Golpe'}
@@ -314,7 +466,7 @@ function incoming(shield=1){
 function power(k){
  let a=current(),n=enemy(),t=type(a.i)
  let v=(5+a.l*1.45+(a.i%2)*3)*(b.boost?2:1)*(b.block?.55:1)
- return Math.round(v*(k===0?(has(2)?1.25:1):k===1?(t===0?1.85:1.55)*advantage(t,type(n.i)):[.8,0,.9,0,.55,a.hp<=max(a)/2?2.5:1.25,1,.6,.65,n.hp>a.hp?2:1.1,1+b.power*.43][family(a)]))
+ return Math.round(v*(k===0?(has(2)?1.25:1):k===1?(t===0?1.85:1.55)*advantage(t,type(n.i)):[.8,0,.9,0,.55,a.hp<=max(a)/2?2.5:1.25,1,.6,.65,n.hp>a.hp?2:1.1,1+b.power*.43,.8,1.65,2.1,.45,1.1,.45,.7,.55,1.35,0,0,1.1+1.65*(1-a.hp/max(a)),1.15,.75][family(a)]))
 }
 function knocked(log){
  if(b.queue.length===1){
@@ -345,6 +497,18 @@ function attack(k){
  if(f===6)restore(a,Math.round(damage/2))
  if(f===7){b.trap=true;damage=Math.min(damage,n.hp-1)}
  if(f===10)b.power=0
+ if(f===11){restore(a,12);b.weak=2}
+ if(f===12&&b.block)damage=Math.round(damage/.55)
+ if(f===13)a.hp=Math.max(1,a.hp-8)
+ if(f===14){b.trap=true;damage=Math.min(damage,n.hp-1)}
+ if(f===15||f===19)b.power=Math.min(4,b.power+(f===15?3:2))
+ if(f===16){shield=0;b.burn=2}
+ if(f===17)b.burn=4
+ if(f===18){shield=0;b.weak=3}
+ if(f===20)for(let m of s.team.slice(0,6))if(m.hp)restore(m,20)
+ if(f===21)restore(a,Math.ceil(max(a)/2))
+ if(f===23){if(b.block)damage=Math.round(damage/.55);b.weak=3}
+ if(f===24){restore(a,20);b.boost=1}
  }
  if(special&&t===1)restore(a,Math.ceil(damage*.32))
  if(special&&t===4)b.weak=3
@@ -375,11 +539,11 @@ function retaliate(log,shield=1){
  }
  go('fight')
 }
-function chance(){return Math.min(100,(has(4)?20:0)+(b.trap?35:0)+Math.round((enemy().i===20?70:100)*(1-.8*enemy().hp/max(enemy()))))}
+function chance(){return Math.min(100,(has(4)?20:0)+(b.trap?35:0)+Math.round((solitary(enemy().i)?70:100)*(1-.8*enemy().hp/max(enemy()))))}
 function capture(){s.nets--;if(Math.random()*100<chance())win(true);else retaliate('El lazo se soltó.')}
 function register(i){if(!s.dex.includes(i))s.dex.push(i)}
 function win(caught){
- let n=enemy(),boss=b.mode==='boss',rival=b.mode==='rival',xp=(boss?30:rival?19:10)+s.z*5,coins=boss?75:rival?32:12
+ let n=enemy(),boss=b.mode==='boss',rival=b.mode==='rival',xp=(b.mode==='guardian'?40:boss?30:rival?19:10)+s.z*5,coins=boss?75:rival?32:12
  let str=(caught?'¡Lazo con '+name(n)+'!':'¡Victoria!')+' +'+xp+' EXP · +'+coins+' ◈. '
  if(b.mode==='trial'){s.crown=true;str='♛ ¡Ganaste la Copa de las mareas! +300 ◈. '+str;s.coins+=300;heal()}
  s.coins+=coins
@@ -388,15 +552,18 @@ function win(caught){
  m.xp+=xp
  while(m.l<30&&m.xp>=cost(m)){
  let hp=max(m);m.xp-=cost(m);m.l++
- if(m.l>=8&&m.i%2===0&&m.i<20){str+=name(m)+' evolucionó a '+species[++m.i]+'! ';register(m.i)}
+ if(m.l>=levelAt(m.i)&&!adult(m.i)&&!solitary(m.i)){str+=name(m)+' evolucionó a '+species[++m.i]+'! ';register(m.i)}
  else str+=name(m)+' subió a '+m.l+'. '
  if(m.hp)m.hp+=max(m)-hp
  if(m.l===30)m.xp=0
  }}
  if(caught){
  register(n.i)
- if(!s.team.some(m=>m.i===n.i||m.i===n.i+1)&&s.team.length<21){n.hp=max(n);s.team.push(n);if(s.team.length>6)str+='Se sumó a la reserva. '}
+ if(!s.team.some(m=>baseId(m.i)===baseId(n.i))&&s.team.length<48){n.hp=max(n);s.team.push(n);if(s.team.length>6)str+='Se sumó a la reserva. '}
  else str+='Volvió al mar. Recuperaste el lazo. ',s.nets++
+ }
+ if(b.mode==='guardian'&&!s.cleared.includes(s.z)){
+ s.cleared.push(s.z);s.coins+=80;heal();world(str+' Señal recuperada. +80 ◈.');return go('chapter')
  }
  if(rival&&!s.rivals.includes(s.z)){s.rivals.push(s.z);s.tea+=2;str+='Elio te dio dos tés. '}
  if(boss&&s.z===s.wins){s.wins++;heal();str+='¡Señal encendida! '
@@ -418,17 +585,25 @@ function reach(x,y){
 function step(x,y){path=[];if(ground(s.x+x,s.y+y)){s.x+=x;s.y+=y;interact()}}
 function interact(){
  let j=sites.findIndex(([x,y])=>x===s.x&&y===s.y)
+ if(s.depth&&[0,1,2,3,8].includes(j)){
+ if(j===0)return enter(s.depth-1)
+ if(j===1)return go('chapter')
+ if(j===2)return go(s.depth===2?'guardian':'chapter')
+ if(j===3)return inspectClue()
+ if(!s.loot.includes(area())){s.loot.push(area());s.nets+=3;s.tea++;return world('Alijo del Alba · +3 lazos y un té.')}
+ return world('El alijo está vacío.')
+ }
  if(j===0){s.x=3;s.y=6;heal();msg='Equipo recuperado.';save();go('shop')}
  else if(j===1)go('intro')
  else if(j===2)battle('rival')
  else if(j===3&&!s.boxes.includes(s.z)){s.boxes.push(s.z);s.nets+=4;s.tea+=2;world('Encontraste 4 lazos y 2 tés.')}
  else if(j===8)openPuzzle()
- else if(j>=4)battle('wild',wild[s.z][j-4])
- else if(tiles[s.y][s.x]===1&&s.y<4&&Math.random()<.23)battle('wild',wild[s.z][Math.floor(Math.random()*4)])
+ else if(j>=4)battle('wild',locals()[j-4])
+ else if(tiles[s.y][s.x]===1&&s.y<4&&Math.random()<.23)battle('wild',locals()[Math.floor(Math.random()*4)])
  else save()
 }
 sea.onclick=e=>{let r=sea.getBoundingClientRect();let x=19*(e.clientX-r.left)/r.width,y=12*(e.clientY-r.top)/r.height;for(let [i,[a,d]] of sites.entries()){
- if(Math.abs(x-a-.5)<(i===0?1.1:.73)&&y>d-(i===1?2.8:i===0?1:.55)&&y<d+1)return reach(a,d)
+ if(Math.abs(x-a-.5)<(i===0?1.1:.73)&&y>d-(i===1&&!s.depth?2.8:i===0?1:.55)&&y<d+1)return reach(a,d)
  }
  reach(Math.floor(x),Math.floor(y))}
 window.onkeydown=e=>{let d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],w:[0,-1],a:[-1,0],s:[0,1],d:[1,0]}[e.key];if(d&&page==='map'){e.preventDefault();step(...d)}}
@@ -439,7 +614,9 @@ function person(x,y,col){
 }
 function island(t){
  let z=s.z,land=['#94ce76','#61b694','#df9669','#8bbbaf','#ac98ce'][z],dark=['#308567','#226568','#984857','#426782','#615588'][z],sun=['#deee89','#abe773','#ffca62','#d7edf0','#ffbdd0'][z]
+ if(s.depth===2){land=['#78bcc9','#53b69c','#ba666d','#96a7cf','#896acc'][z];dark='#39305a';sun='#8efaf0'}
  R(0,0,380,240,['#237d99','#13626c','#63384d','#394972','#282050'][z])
+ if(s.depth===2){vista(5);R(0,0,380,240,'#130e37bb')}
  for(let j=0;j<190;j++)R((noise(j)*380+t*4)%380,noise(j+30)*240,8,1,j%5?'#fff7cc30':'#fff7cc66')
  for(let k of [6,4,2,0])for(let i=1;i<=17;i++)for(let j=1;j<=10;j++)if(ground(i,j)){
  let x=i*20,y=j*20
@@ -461,6 +638,19 @@ function island(t){
  if(z<2){R(x-2,y-4,5,12,ink);O(x,y-7,10,9,dark);O(x-1,y-11,8,7,land);O(x-3,y-14,5,3,sun)}
  else {P(ink,x-9,y+4,x-3,y-15,x+8,y+3);P(sun,x-7,y+2,x-3,y-12,x+1,y-1)}
  }
+ if(s.depth){
+ for(let i of [0,1,2,3,8]){
+ let [a,d]=sites[i],x=a*20+10,y=d*20+9
+ if(i===0){P(ink,x-14,y,x+14,y,x+8,y+8,x-9,y+8);R(x-1,y-19,2,21,ink);P(cream,x+1,y-18,x+12,y-2,x+1,y-2);R(x-8,y+2,16,2,'#e47749')}
+ if(i===1||i===2){
+ person(x,y,i===1?'#ffba54':'#7655ba')
+ if(i===2&&s.depth===2){R(x+6,y-26,2,26,ink);R(x+8,y-26,12,8,'#e64b42')}
+ else {O(x,y-20,7,7,ink);c.fillStyle=cream;c.font='bold 11px monospace';c.fillText(i===1?'?':'!',x-3,y-16)}
+ }
+ if(i===3){R(x-7,y-9,14,18,ink);R(x-6,y-8,12,16,cream);for(let k of [-8,6]){R(x-9,y+k,18,4,ink);R(x-8,y+k+1,16,2,'#ffad44')}for(let k of [-3,0,3])R(x-4,y+k,8,1,'#ae6957')}
+ if(i===8&&!s.loot.includes(area())){O(x,y,8,8,ink);O(x,y,6,6,'#ffc755');R(x-1,y-4,3,9,ink);R(x-4,y-1,9,3,ink)}
+ }
+ }else{
  R(32,98,36,19,ink);R(34,99,32,16,cream);R(46,105,8,11,ink)
  P(ink,26,100,34,82,66,82,74,100);P('#d85649',29,98,36,84,64,84,71,98);R(48,86,4,10,cream);R(45,89,10,4,cream)
  let [X,Y,A]=sites.slice(1,4).map(([x,y])=>[x*20+10,y*20+10])
@@ -474,8 +664,16 @@ function island(t){
  y+=Math.round(2*Math.sin(t*3))
  P(ink,x,y-19,x+8,y-9,x,y+1,x-8,y-9)
  P(s.sigils.includes(z)?cream:'#6dffff',x,y-16,x+5,y-9,x,y-2,x-5,y-9);R(x-2,y-12,2,5,'white')
- for(let j=4;j<8;j++){let [x,y]=sites[j],id=wild[z][j-4];O(x*20+10,y*20+17,9,3,dark);draw(c,id,x*20+10,y*20+6+Math.sin(t*3+j)*2,30)
+ }
+ for(let j=4;j<8;j++){let [x,y]=sites[j],id=locals()[j-4];O(x*20+10,y*20+17,9,3,dark);draw(c,id,x*20+10,y*20+6+Math.sin(t*3+j)*2,30)
  if(!s.dex.includes(id)){O(x*20+19,y*20-3,3,3,ink);O(x*20+19,y*20-3,2,2,'#ffdb70')}}
+ // Fauna y luz ambiental por región.
+ for(let k=0;k<14;k++){
+ let drift=t*(3+noise(k)*6),a=(noise(k+71)*380+drift)%380|0,d=(noise(k+123)*240+(z===2?-drift:drift)+24000)%240|0
+ if(!s.depth&&z===0&&!ground(a/20|0,d/20|0)){R(a,d,4,1,cream);R(a+1,d-1,1,3,cream)}
+ if(s.depth===2||z===4){O(a,d,2,2,'#8dfaff44');R(a,d,1,1,cream)}
+ else if(z>0)R(a,d,2,2,['','#ffefa6','#ffb258','#fafafa99'][z])
+ }
  for(let [i,j] of path)O(i*20+10,j*20+10,2,2,cream)
  let dy=sites.some(([x,y])=>x===s.x&&y===s.y)?12:0
  person(s.x*20+10,s.y*20+10+dy,'#ff563c')
@@ -484,12 +682,13 @@ function island(t){
 function paint(t){
  if(page==='map')island(t)
  if(['fight','home','end'].includes(page)){
- coast(t)
+ if(!vista(page==='fight'?(s.depth===2?5:s.z):page==='end'?4:0))coast(t)
+ if(page==='home')R(0,0,380,110,'#10234924')
  if(page==='fight'){
  R(0,0,380,240,['#ff984015','#11604044','#c4281033','#3053b155','#170d4955'][s.z])
  let u=fx?(t-fx.start)/.54:2
  for(let j of [0,1]){
- let x=j?277:94,y=j?136:224,w=j?102:126
+ let x=j?277:94,y=j?136:224,w=j?116:136
  O(x,y,76,12,ink);O(x,y-4,76,11,'#aa715c');O(x,y-7,73,10,'#ffce82');O(x,y-7,42,5,'#be775d')
  let offset=u<1?(j&&u>.45?Math.sin(u*31)*6:!j&&!fx.guard?Math.sin(u*Math.PI)*14:0):0
  draw(c,j?enemy().i:current().i,x+offset,y-w*.48+Math.sin(t*3+j)*3,w,!!j)
@@ -501,7 +700,7 @@ function paint(t){
  O((fx.guard?94:105+172*v)+Math.cos(angle)*r,(fx.guard?162:157-73*v)+Math.sin(angle)*r,3,3,i%2?cream:fx.color)
  }}
  }
- else for(let j of [0,1,2]){let x=112+j*78,y=201+Math.sin(t*3+j)*3;O(x,219,39,6,ink);draw(c,page==='end'?s.team[j%s.team.length].i:j*2,x,y-12,76)}
+ else for(let j of [0,1,2]){let x=94+j*96,y=200+Math.sin(t*3+j)*3;O(x,219,40,5,'#311b3199');draw(c,page==='end'?s.team[j%s.team.length].i:j*2,x,y-22,94)}
  }}
 setInterval(()=>{tick+=.09;if(path.length&&page==='map'){[s.x,s.y]=path.shift();if(!path.length)interact()}paint(tick)},90)
 render()
