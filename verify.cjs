@@ -1,9 +1,10 @@
 const assert=require('node:assert/strict')
 const stub={parentNode:{style:{}},getContext:()=>new Proxy({},{get:()=>()=>{}})}
 const document={getElementById:()=>stub,createElement:()=>stub,querySelectorAll:()=>[]}
-const window={scrollTo(){}},localStorage={setItem(){},getItem(){}},setInterval=()=>{}
+const window={scrollTo(){}},localStorage={data:new Map(),setItem(k,v){this.data.set(k,v)},getItem(k){return this.data.get(k)}},setInterval=()=>{}
 const game=require('fs').readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0]
 eval(game+`
+const realUI=render
 let seed=1947
 Math.random=()=>((seed=seed*16807%2147483647)/2147483647)
 start(0)
@@ -158,4 +159,37 @@ for(let initial of [0,2,4]){
  heal();battle('boss');for(let j=0;b&&j<500;j++)attack(2)
  assert(!b&&s.team.every(m=>m.hp===max(m)))
 }
+render=realUI
+slot=0;start(0)
+s.team=[0,2,4,6,8,10,12].map(i=>mon(i,6))
+reorder(1);reorder(6)
+assert.equal(s.team[1].i,12)
+battle('wild',20);attack(3)
+assert(b&&b.used.has(current()))
+const after=JSON.stringify([current(),b.turn,b.power,b.queue,b.burn])
+loadSlot(1);assert(!s);start(4)
+loadSlot(2);assert(!s);start(2)
+loadSlot(0);assert(checkpoint);resume()
+assert(b.used.has(current()))
+assert.equal(JSON.stringify([current(),b.turn,b.power,b.queue,b.burn]),after)
+world('ok')
+loadSlot(1);assert.equal(current().i,4)
+loadSlot(2);assert.equal(current().i,2)
+start(0);s.wins=5;s.crown=true;s.finale=2;s.dex=species.map((_,i)=>i)
+s.sigils=s.rivals=[0,1,2,3,4];s.loot=coastNames.map((_,i)=>i)
+s.team=[1,3,5,7,9,13].map(i=>mon(i,30))
+for(let i=0;i<10;i++){
+ let before=s.coins;claim(i);claim(i);assert.equal(before+50,s.coins)
+}
+for(let p of ['options','guide','honors','letter','rival','arrange','jobs'])go(p)
+zoom=true;go('map');moveTo(3,5);paint(.07)
+s.charm=2
+for(let i=0;i<5;i++){
+ rematch(i);assert.equal(b.queue.length,6)
+ attack(0);loadSlot(2);resume()
+ assert.equal(b.mode,'master')
+ clearCombat();assert(s.stars.includes(i))
+}
+assert(honors().includes('Leyenda de Cala Lumbre'))
+console.log('Guardado por turno, 3 partidas, 10 encargos, 5 revanchas y formación OK')
 `)
