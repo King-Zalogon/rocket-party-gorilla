@@ -17,6 +17,7 @@ for(let z=0;z<5;z++){
  for(let p of ['team','dex','travel','intro','shop','relic','map'])go(p)
 }
 let old=JSON.parse(JSON.stringify(s))
+delete old.depth;delete old.clues;delete old.cleared;delete old.loot;delete old.decisions;delete old.finale
 delete old.sigils;delete old.charm;delete old.crown
 s=read(JSON.stringify(old));prepare();assert.equal(s.charm,-1)
 assert.throws(()=>read('{"team":[]}'))
@@ -56,6 +57,43 @@ for(let run=0;run<30;run++){
  assert(s.crown);wins++
 }
 console.log({wins,attempts,captures})
+function clearCombat(){
+ for(let j=0;b&&j<300;j++)attack(b.power>=2?1:0)
+ assert(!b)
+}
+const simulated=render
+render=()=>{}
+for(let mask=0;mask<32;mask++){
+ start(0);s.wins=5
+ s.team=[0,2,4,6,8,20].map(i=>mon(i,26))
+ for(let z=0;z<5;z++){
+ travel(z);enter(1)
+ assert(!available(z,2))
+ for(let [x,y] of sites){reach(x,y);assert(path.length);path=[]}
+ inspectClue();if(z){inputClue((challenges[z][3][0]+1)%challenges[z][2].length);assert.equal(progress,0);challenges[z][3].forEach(inputClue)}assert(s.clues.includes(z));decide(1+((mask>>z)&1))
+ enter(2);assert.equal(s.depth,2)
+ for(let [x,y] of sites){reach(x,y);assert(path.length);path=[]}
+ assert(!story().includes('undefined'))
+ battle('guardian');clearCombat()
+ s=read(JSON.stringify(s));prepare()
+ assert(s.cleared.includes(z))
+ }
+ assert(ready());assert(!logbook().includes('undefined'))
+ let saved=JSON.stringify(s)
+ for(let n of [1,2]){
+ s=read(saved);ending(n);assert.equal(s.finale,n);assert(locals().includes(21))
+ assert(!epilogue().includes('undefined'))
+ }
+}
+console.log('64 finales verificados')
+for(let i=0;i<48;i++){
+ assert(habitats(baseId(i)).length)
+ assert(lore[family({i})]&&talents[family({i})]&&hints[family({i})])
+ s.team=[mon(i,4)];battle('wild',20);attack(3)
+ assert(!b||Number.isFinite(enemy().hp))
+ world('ok')
+}
+render=simulated
 
 for(let initial of [0,2,4]){
  start(initial)
@@ -88,6 +126,35 @@ for(let initial of [0,2,4]){
  swap(k);heal();battle('rival');fightToEnd()
  }
  assert.equal(s.dex.length,21)
+ for(let z=0;z<5;z++){
+ travel(z);enter(1);inspectClue();if(z){inputClue((challenges[z][3][0]+1)%challenges[z][2].length);assert.equal(progress,0);challenges[z][3].forEach(inputClue)}assert(s.clues.includes(z));decide(1+z%2);enter(2)
+ for(let j=0;j<20&&!s.cleared.includes(z);j++){
+ heal();battle('guardian');clearCombat()
+ if(!s.cleared.includes(z)){heal();battle('boss');clearCombat()}
+ }
+ assert(s.cleared.includes(z))
+ }
+ ending(initial===0?1:2)
+ for(let i=21;i<48;i++){
+ if(adult(i))continue
+ const place=habitats(i)[0];travel(place.z);enter(place.d);assert(locals().includes(i))
+ for(let a=0;a<120&&!s.dex.includes(i);a++){
+ heal();battle('wild',i)
+ while(b&&power(0)<enemy().hp)attack(0)
+ while(b&&s.nets)capture()
+ if(b)world('fin')
+ }
+ assert(s.dex.includes(i))
+ }
+ assert.equal(s.team.length,25)
+ for(let j=0;j<160&&s.dex.length<48;j++){
+ let k=s.team.findIndex(m=>!adult(m.i)&&!solitary(m.i))
+ assert(k>=0)
+ swap(k);heal();battle('rival');clearCombat()
+ }
+ assert.equal(s.dex.length,48)
+ assert.equal(read(JSON.stringify(s)).dex.length,48)
+ console.log(initial,'48 registros, 25 familias')
  heal();battle('boss');for(let j=0;b&&j<500;j++)attack(2)
  assert(!b&&s.team.every(m=>m.hp===max(m)))
 }
