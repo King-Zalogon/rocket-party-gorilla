@@ -182,7 +182,7 @@ for(let i=0;i<10;i++){
  let before=s.coins;claim(i);claim(i);assert.equal(before+50,s.coins)
 }
 for(let p of ['options','guide','honors','letter','rival','arrange','jobs'])go(p)
-zoom=true;go('map');moveTo(3,5);paint(.07)
+zoom=true;go('map');moveTo(...route(...sites[1])[0]);paint(.07)
 s.charm=2
 for(let i=0;i<5;i++){
  rematch(i);assert.equal(b.queue.length,6)
@@ -192,4 +192,68 @@ for(let i=0;i<5;i++){
 }
 assert(honors().includes('Leyenda de Cala Lumbre'))
 console.log('Guardado por turno, 3 partidas, 10 encargos, 5 revanchas y formación OK')
+render=realUI
+start(0)
+let legacy={...s,x:3,y:6}
+delete legacy.layout;delete legacy.marks
+s=read(JSON.stringify(legacy));prepare()
+assert.deepEqual([s.x,s.y],[10,19])
+assert.deepEqual(s.marks,[])
+assert.throws(()=>read(JSON.stringify({...legacy,x:19})))
+s.wins=5;s.decisions.fill(1)
+let landCount=0,visits=0
+sea.getBoundingClientRect=()=>({width:760,height:480,left:0,top:0})
+for(let z=0;z<5;z++){
+ travel(z)
+ for(let d=0;d<3;d++){
+ enter(d)
+ assert.equal(s.depth,d)
+ assert.equal(tiles.length,36);assert(tiles.every(r=>r.length===57))
+ assert.equal(new Set(sites.map(p=>p.join())).size,15)
+ assert(sites[9][1]<18&&sites[10][1]>18)
+ let seenTiles=new Set(),pending=[[s.x,s.y]]
+ for(let [x,y] of pending){
+ if(!ground(x,y)||seenTiles.has(y*W+x))continue
+ seenTiles.add(y*W+x);pending.push([x+1,y],[x-1,y],[x,y+1],[x,y-1])
+ }
+ assert.equal(seenTiles.size,tiles.flat().filter(Boolean).length)
+ assert(seenTiles.size>1100)
+ landCount+=seenTiles.size
+ for(let [i,[a,k]] of sites.entries()){
+ go('plan');assert(chart);assert(plan().includes('Mirador'))
+ sea.onclick({clientX:(a+.5)*760/W,clientY:(k+.5)*480/H})
+ assert.equal(page,'map')
+ assert.deepEqual(path.at(-1),[a,k])
+ let x=s.x,y=s.y
+ for(let [u,v] of path){assert.equal(Math.abs(u-x)+Math.abs(v-y),1);assert(ground(u,v));x=u;y=v}
+ visits++
+ }
+ window.onkeydown({key:'Escape'});assert(!path.length)
+ for(let i of [9,10,11]){
+ ;[s.x,s.y]=sites[i];lastTile=null
+ let money=s.coins
+ interact();assert(found(i));interact()
+ assert.equal(s.coins,money+(i===11?80:0))
+ for(zoom of [true,false]){
+ paint(1);let scale=zoom?1.65:1
+ assert(viewX>=0&&viewY>=0&&viewX+380/scale<=W*20+.001&&viewY+240/scale<=H*20+.001)
+ let p=dir.find(([x,y])=>ground(s.x+x,s.y+y))
+ let dest=[s.x+p[0],s.y+p[1]]
+ sea.onclick({clientX:((dest[0]+.5)*20-viewX)*2*scale,clientY:((dest[1]+.5)*20-viewY)*2*scale})
+ assert.deepEqual(path.at(-1),dest);path=[]
+ }
+ }
+ go('plan');current().hp=1;warp(9)
+ assert.equal(page,'map');assert.equal(current().hp,max(current()))
+ loadSlot(slot);resume();assert.deepEqual([s.x,s.y],sites[9]);assert(found(10)&&found(11))
+ for(let i of [12,13]){
+ ;[s.x,s.y]=sites[i];interact();assert.equal(b.mode,'wild')
+ if(i===13)assert(enemy().l>=6+3*z+d)
+ world('OK')
+ }
+ ;[s.x,s.y]=sites[14];interact();assert.equal(s.depth,d===1?2:1)
+ }
+}
+assert.equal(s.marks.length,90);assert.equal(visits,225)
+console.log('15 mapas ·',landCount,'casillas conectadas ·',visits,'destinos · cámaras, migración, campamentos y muelles OK')
 `)
