@@ -18,4 +18,24 @@ El progreso queda en el navegador al salir del combate. Recargar durante un duel
 
 Todo el juego y el arte están en index.html. Abrilo directamente en el navegador. No requiere instalación ni servicios de datos. La versión inicial se publicó directamente en Vercel.
 
-Ejecutá `node verify.cjs` desde la raíz para simular las tres campañas, comprobar las rutas y validar la recuperación tras una derrota. Las pruebas fuerzan el éxito de la captura para verificar que el atlas es completable. No evalúan el balance estadístico ni el diseño visual.
+Ejecutá `node verify.cjs` desde la raíz. Las pruebas recorren 30 campañas con semilla reproducible y las probabilidades reales de captura, con curaciones y reintentos. También verifican la migración de partidas, los cinco tableros, las técnicas y la Copa. Tres recorridos adicionales fuerzan las capturas para aislar la cobertura del atlas y la recuperación tras una derrota.
+
+## Cristales y reliquias
+
+Cada isla tiene un cristal celeste. Tocá las casillas para encender las nueve luces. Cada toque invierte también las vecinas en cruz. La recompensa se equipa al resolver el tablero. Desde Viaje podés cambiar de reliquia.
+
+| Isla | Reliquia | Efecto |
+| --- | --- | --- |
+| Puerto Miel | Brújula de cobre | Empezás con cuatro de energía |
+| Bosque de Sal | Semilla de sal | Guardia recupera seis PS |
+| Caldera Roja | Diente de lava | Golpe suma 25 % de daño |
+| Altos del Trueno | Pluma de nube | Cambio sin contraataque |
+| Faro del Fin | Lente del faro | Captura con 20 puntos porcentuales extra |
+
+## Combate y colección
+
+El pronóstico muestra el daño del próximo ataque sin protección. Cada criatura tiene una técnica familiar de un uso por combate. El efecto sonoro del ataque se activa en la cabecera. Las marcas doradas señalan especies pendientes. Tocá una ficha del Atlas y elegí una isla desbloqueada para buscar su forma inicial.
+
+La Copa de las mareas se habilita en Viaje cuando se encienden los cinco faros. El equipo se cura al entrar. Ganá las tres rondas sin té ni pausas, reuní las cinco reliquias y registrá las 21 especies para alcanzar la maestría total.
+
+Las partidas anteriores conservan equipo, inventario y progreso. Si la posición guardada queda en el agua, el personaje reaparece en el punto de desembarco.
