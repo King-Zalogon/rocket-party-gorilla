@@ -88,23 +88,26 @@ header #status{margin-left:auto}
  #commands{display:grid;grid-template-columns:1fr 1fr;max-width:225px}
  #commands button{font-size:13px;padding:8px 5px;min-height:43px}
  #useSite{grid-area:1/1/2/3}
- #stick{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:clamp(128px,38vw,158px);aspect-ratio:1;flex-shrink:0;border-radius:50%;background:#0b2030;border:2px solid #315268;box-shadow:inset 0 3px 6px #0005}
- #stick button{touch-action:none;padding:0;box-shadow:none;font-size:20px;line-height:1;border-radius:9px}
- #stick button:nth-child(1){grid-area:3/2}#stick button:nth-child(2){grid-area:1/2}
- #stick button:nth-child(3){grid-area:2/3}#stick button:nth-child(4){grid-area:2/1}
- #stick:after{content:'';grid-area:2/2;border-radius:50%;background:#244252;margin:5px}
- #stick[data-dir="0"] [data-d="0"],#stick[data-dir="1"] [data-d="1"],#stick[data-dir="2"] [data-d="2"],#stick[data-dir="3"] [data-d="3"]{background:#ffce82;color:#19243a}
+ #stick{display:flex;align-items:center;justify-content:center;width:clamp(128px,37vw,158px);aspect-ratio:1;flex-shrink:0;border-radius:50%;background:radial-gradient(circle,#081c2a 35%,#183b48 67%,#224a56 68%);border:2px solid #467178;box-shadow:inset 0 4px 12px #0005}
+ #stick:before{content:'';position:absolute;inset:6%;border-radius:50%;background:repeating-conic-gradient(from -2deg,#82b8bf 0 4deg,transparent 4deg 45deg);mask:radial-gradient(circle,transparent 61%,black 62%)}
+
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:520px){
  main{max-width:96vw}main:has(#controls:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) 154px;gap:8px}
  header,#panel{grid-column:1/-1}#controls{flex-direction:column;margin:0}#stick{width:126px}
  main:has(#controls:not([hidden])) section{max-width:calc((100dvh - 75px)*1.58);margin:auto}
 }
+#stick{position:relative}
+#knob,#thumb{display:block;width:39%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 44% 32%,#ffefad,#edaf51 74%);border:2px solid #fff2b6;box-shadow:0 5px 0 #946038,0 8px 16px #0007;pointer-events:none;will-change:transform}
+#halo{display:none;position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:102px;height:102px;background:#11253770;border:2px solid #fff3c79c;border-radius:50%;z-index:2}
+#thumb{position:absolute;left:33px;top:33px;width:32px;opacity:.9}
+section{overflow:hidden;border-radius:15px}
+main:has(#controls:not([hidden])) #sea{touch-action:none;user-select:none}
 </style>
 <main><header>✦ CALA LUMBRE<button id=audio aria-label="Música y efectos">♪ OFF</button><button id=prefs aria-label="Opciones">⚙</button><div id=status></div></header>
-<section><canvas id=sea width=760 height=480></canvas><div id=overlay></div></section>
+<section><canvas id=sea width=760 height=480></canvas><div id=overlay></div><div id=halo aria-hidden="true"><span id=thumb></span></div></section>
 <div id="controls" hidden>
-<div id="stick" role="group" aria-label="Cruceta"><button data-d="0" aria-label="Abajo">▼</button><button data-d="1" aria-label="Arriba">▲</button><button data-d="2" aria-label="Derecha">▶</button><button data-d="3" aria-label="Izquierda">◀</button></div>
+<div id="stick" role="group" aria-label="Palanca de movimiento"><span id="knob"></span></div>
 <div id="commands"><button class="gold" id="useSite">Acción</button><button id="pace" aria-pressed="false">Correr</button><button id="openPlan">Plano</button></div></div>
 <div aria-live=polite id=panel></div><input hidden type=file id=file accept=".json"></main>
 <script src="folk.js"></script><script src="music0.js"></script><script src="music1.js"></script><script src="sheet0.js"></script><script src="sheet1.js"></script><script src="sheet2.js"></script><script src="ocean.js"></script>
@@ -601,7 +604,7 @@ function habitats(i){
 }
 function enter(d){
  if(!available(s.z,d))return
- s.depth=d;s.x=10;s.y=19;prepare();world(areaTitle()+' · '+task())
+ s.depth=d;s.x=10;s.y=19;clearOffset();prepare();world(areaTitle()+' · '+task())
 }
 function task(){
  let z=s.z
@@ -700,8 +703,8 @@ const overlooks=[
 ]
 let chart=false,bridges=[],miniLayer
 function prepare(){
- resetWalk();groundLayer=null
- lastTile=null;face=0;chart=false;path=[];miniLayer=null
+ resetWalk();groundLayer=null;pet=null;gait=0;grassDistance=0
+ face=0;chart=false;path=[];miniLayer=null
  let seed=district()*503
  sites=(s.depth?coves[area()]:routes[s.z]).map(([x,y])=>[3*x+1,3*y+1])
  // Extend the least populated stretches of coast first, keeping the existing nine landmarks.
@@ -753,134 +756,218 @@ function prepare(){
  if(ground(i,k)&&!seen.has(n)){queue.push([i,k]);seen.add(n)}
  }
  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(!seen.has(y*W+x))tiles[y][x]=0
- if(!ground(s.x,s.y)){s.x=10;s.y=19}
+ if(!ground(s.x,s.y)){s.x=10;s.y=19;clearOffset()}
+ if(!canStand(posX(),posY()))clearOffset()
 
 }
-// Commands are sampled independently of OS key repeat. A stride owns its entire
-// duration. Only arrival changes the saved tile or starts an encounter.
-const directions=[[0,1],[0,-1],[1,0],[-1,0]]
+// World coordinates are in tile units, with integer centers for landmarks.
+// The save retains the integer cell for existing systems and a fractional offset.
 const bindings={arrowdown:0,s:0,arrowup:1,w:1,arrowright:2,d:2,arrowleft:3,a:3}
-const heldKeys=new Map(),runningKeys=new Set()
-let motion=null,turn=null,queuedUse=false,padPointer=null,alternate=1,trail=[],groundLayer=null
+const heldKeys=new Map(),runningKeys=new Set(),quickPress=new Set()
+let motion=false,groundLayer=null,trail=[],pet=null,gait=0,alternate=1
+let stick=null,axisX=0,axisY=0,skipClick=false,dirtyPosition=false,autoAim=null
+let lastSaveTime=0,grassDistance=0
+const posX=()=>s.x+(s.ox||0),posY=()=>s.y+(s.oy||0)
+function clearOffset(){s.ox=s.oy=0;pet=null;trail=[]}
+function canStand(x,y){
+ for(const a of [-.16,.16])for(const b of [-.13,.13])
+ if(!ground(Math.floor(x+a+.5),Math.floor(y+b+.5)))return false
+ return true
+}
+function savePosition(){
+ if(dirtyPosition&&s){save();lastSaveTime=tick;dirtyPosition=false}
+}
+function releaseStick(){
+ stick=null;axisX=axisY=0
+ const knob=$('knob')
+ if(knob?.style)knob.style.transform=''
+ if($('halo')?.style)$('halo').style.display='none'
+}
 function stopInput(){
- heldKeys.clear();runningKeys.clear();turn=null;queuedUse=false;padPointer=null
- path=[]
- if(motion)motion.use=false
+ heldKeys.clear();quickPress.clear();runningKeys.clear();releaseStick()
+ path=[];autoAim=null;motion=false
 }
-function resetWalk(){stopInput();motion=null;trail=[]}
+function resetWalk(){stopInput();trail=[];dirtyPosition=false;skipClick=false}
+function takeControl(){
+ path=[];autoAim=null;finalePose=null
+}
 function pressDirection(key,d){
- if(page!=='map'||heldKeys.get(key)===d)return
- finalePose=null
- if(motion)motion.use=false
- path=[];queuedUse=false
- heldKeys.delete(key);heldKeys.set(key,d)
- turn=d
- if(!motion)advanceWalk(0)
+ if(page!=='map')return
+ takeControl();heldKeys.set(key,d);quickPress.add(key)
 }
-function releaseDirection(key){heldKeys.delete(key)}
+function releaseDirection(key){
+ if(page==='map'&&quickPress.has(key))advanceWalk(1/60)
+ heldKeys.delete(key);quickPress.delete(key)
+}
 function targetSite(){
  if(!s)return -1
- const [dx,dy]=directions[face]
- let here=sites.findIndex(([x,y])=>x===s.x&&y===s.y)
- return here>=0?here:sites.findIndex(([x,y])=>x===s.x+dx&&y===s.y+dy)
+ let best=1.38,target=-1
+ for(let i=0;i<sites.length;i++){
+ let d=Math.hypot(posX()-sites[i][0],posY()-sites[i][1])
+ if(d<best){target=i;best=d}
+ }
+ return target
 }
 function useNearby(){
  if(page!=='map')return
- const travelling=path.length||motion?.auto
- stopInput()
- if(travelling){if(motion)motion.auto=false;return}
- if(motion){queuedUse=true;return}
- let j=targetSite()
+ const travelling=path.length
+ stopInput();savePosition()
+ if(travelling)return
+ const j=targetSite()
  if(j>=0)interact(j)
 }
-function moveTo(x,y,auto=false){
- let dx=x-s.x,dy=y-s.y
- if(motion||!ground(x,y)||Math.abs(dx)+Math.abs(dy)!==1)return false
- face=dx>0?2:dx<0?3:dy<0?1:0
- alternate*=-1
- const fast=runMode||runningKeys.size>0
- const duration=auto?(fast?.083:.128):(fast?.116:.194)
- motion={x,y,dx,dy,auto,use:auto&&!path.length,duration,elapsed:0}
- return true
-}
-function startStride(){
- if(path.length)return moveTo(...path.shift(),true)
- const d=turn??Array.from(heldKeys.values()).at(-1)
- turn=null
- if(d===undefined)return false
- face=d
- const [dx,dy]=directions[d]
- return moveTo(s.x+dx,s.y+dy)
-}
-function arrive(m){
- lastTile=[s.x,s.y];s.x=m.x;s.y=m.y;motion=null
- if(!reduced){
- trail.push({x:lastTile[0]*20+10,y:lastTile[1]*20+16,time:tick,grass:tiles[lastTile[1]][lastTile[0]]===1})
- if(trail.length>4)trail.shift()
+function updatePosition(x,y,auto){
+ const oldX=posX(),oldY=posY(),dx=x-oldX,dy=y-oldY,len=Math.hypot(dx,dy)
+ if(len<1e-9)return
+ const prevX=s.x,prevY=s.y
+ s.x=Math.floor(x+.5);s.y=Math.floor(y+.5);s.ox=x-s.x;s.oy=y-s.y
+ dirtyPosition=true;motion=true
+ if(Math.abs(dx)>Math.abs(dy)*1.02)face=dx>0?2:3
+ else if(Math.abs(dy)>Math.abs(dx)*1.02||face<2)face=dy>0?0:1
+ else face=dx>0?2:3
+ if(!pet)pet={x:oldX,y:oldY}
+ let gap=Math.hypot(x-pet.x,y-pet.y)
+ if(gap>1){pet.x=x+(pet.x-x)/gap;pet.y=y+(pet.y-y)/gap}
+ gait+=len*1.18
+ alternate=Math.floor(gait)%2?-1:1
+ if(!reduced&&trail.length<5&&Math.floor(gait)!==Math.floor(gait-len*1.18)){
+ trail.push({x:x*20+10,y:y*20+16,time:tick,grass:tiles[s.y][s.x]===1})
  }
- if(m.use){stopInput();interact();return false}
- if(queuedUse){useNearby();save();return false}
- if(!m.auto&&!sites.some(([x,y])=>x===s.x&&y===s.y)){
- interact()
- if(page!=='map')return false
- }else if(!path.length||path.length%6===0)save()
+ if(!auto){
+ grassDistance+=len
+ if(grassDistance>=1){
+ grassDistance%=1
+ if(tiles[s.y][s.x]===1&&(s.y<9||noise(s.y*W+s.x)>.93)&&targetSite()<0&&Math.random()<.14){
+ savePosition();battle('wild',locals()[Math.floor(Math.random()*4)]);return
+ }
+ }
+ }
+ if((prevX!==s.x||prevY!==s.y)&&tick-lastSaveTime>1)savePosition()
+}
+function axisInput(){
+ if(axisX||axisY)return [axisX,axisY]
+ let mask=0
+ for(const d of heldKeys.values())mask|=1<<d
+ const x=Number(!!(mask&4))-Number(!!(mask&8)),y=Number(!!(mask&1))-Number(!!(mask&2))
+ const scale=x&&y?Math.SQRT1_2:1
+ return [x*scale,y*scale]
+}
+// Sweep a small footprint so narrow bridges remain passable. Try each axis
+// separately at a wall to retain motion parallel to the shore.
+function manualMove(dx,dy){
+ const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.065))
+ for(let i=0;i<count&&page==='map';i++){
+ const x=posX(),y=posY(),a=x+dx/count,b=y+dy/count
+ if(canStand(a,b))updatePosition(a,b,false)
+ else if(dx&&canStand(a,y))updatePosition(a,y,false)
+ else if(dy&&canStand(x,b))updatePosition(x,b,false)
+ else break
+ }
+}
+function clearLine(x,y,a,b){
+ const n=Math.ceil(Math.hypot(a-x,b-y)*16)
+ for(let i=1;i<=n;i++)if(!canStand(x+(a-x)*i/n,y+(b-y)*i/n))return false
  return true
+}
+function nextAim(){
+ const x=posX(),y=posY()
+ for(let i=Math.min(12,path.length-1);i>=0;i--){
+ const [a,b]=path[i]
+ if(clearLine(x,y,a,b))return {x:a,y:b,drop:i+1}
+ }
+ return {x:s.x,y:s.y,drop:0}
+}
+function followRoute(distance){
+ while(distance>0&&path.length){
+ if(!autoAim)autoAim=nextAim()
+ const dx=autoAim.x-posX(),dy=autoAim.y-posY(),len=Math.hypot(dx,dy)
+ if(len>distance){updatePosition(posX()+dx*distance/len,posY()+dy*distance/len,true);return}
+ if(!autoAim.drop&&len<1e-8){stopInput();return}
+ updatePosition(autoAim.x,autoAim.y,true)
+ distance-=len;path.splice(0,autoAim.drop);autoAim=null
+ if(!path.length){motion=false;savePosition();interact();return}
+ }
 }
 function advanceWalk(dt){
  if(page!=='map')return
- for(let guard=0;guard<4;guard++){
- if(!motion&&!startStride())return
- const m=motion
- const used=Math.min(m.duration-m.elapsed,dt)
- m.elapsed+=used;dt-=used
- if(m.elapsed+1e-8<m.duration)return
- if(!arrive(m)||dt<=1e-8)return
+ motion=false
+ if(dt>0)quickPress.clear()
+ const fast=runMode||runningKeys.size>0
+ if(path.length)followRoute(dt*(fast?10:7.4))
+ else{
+ const [vx,vy]=axisInput()
+ if(vx||vy){
+ const speed=fast?8.4:5.3
+ manualMove(vx*speed*dt,vy*speed*dt)
  }
+ }
+ if(!motion)savePosition()
+ if(trail.length)trail=trail.filter(mark=>tick-mark.time<.32)
 }
-function switchSpeed(){
- runMode=!runMode;preferences();updateControls()
-}
+function switchSpeed(){runMode=!runMode;preferences();updateControls()}
 function updateControls(){
  if(page!=='map')return
- const d=motion?face:turn??Array.from(heldKeys.values()).at(-1)
- const pad=$('stick')
- if(pad?.dataset&&pad.dataset.dir!==String(d??''))pad.dataset.dir=d??''
  const run=$('pace'),fast=runMode||runningKeys.size
  const label=fast?'Correr ✓':'Correr'
  if(run&&run.textContent!==label){run.textContent=label;run.setAttribute?.('aria-pressed',String(!!fast))}
- const j=targetSite(),action=$('useSite')
- let message=path.length||motion?.auto?'Frenar':j>=0?'Interactuar':'Acción'
+ const action=$('useSite')
+ const message=path.length?'Frenar':targetSite()>=0?'Interactuar':'Acción'
  if(action&&action.textContent!==message)action.textContent=message
 }
-function pointDirection(x,y,box){
- const dx=(x-box.left)/box.width-.5,dy=(y-box.top)/box.height-.5
- if(Math.hypot(dx,dy)<.10)return null
- return Math.abs(dx)>Math.abs(dy)?dx>0?2:3:dy>0?0:1
+function analog(dx,dy,radius){
+ const len=Math.hypot(dx,dy),dead=radius*.105
+ if(len<=dead)return [0,0]
+ const power=Math.min(1,(len-dead)/(radius-dead))
+ return [dx/len*power,dy/len*power]
 }
 function steer(e){
- if(e.pointerId!==padPointer)return
- const d=pointDirection(e.clientX,e.clientY,$('stick').getBoundingClientRect())
- if(d===null)releaseDirection('pad');else pressDirection('pad',d)
- updateControls()
+ if(!stick||stick.id!==e.pointerId)return
+ let dx=e.clientX-stick.x,dy=e.clientY-stick.y
+ // Keep the virtual origin within thumb reach even after a long swipe.
+ const dist=Math.hypot(dx,dy)
+ if(stick.map&&dist>stick.radius){
+ const sx=dx*(1-stick.radius/dist),sy=dy*(1-stick.radius/dist)
+ stick.x+=sx;stick.y+=sy;stick.left+=sx;stick.top+=sy;dx-=sx;dy-=sy
+ }
+ if(!stick.active&&Math.hypot(dx,dy)<6)return
+ stick.active=true;takeControl()
+ ;[axisX,axisY]=analog(dx,dy,stick.radius)
+ const transform='translate('+axisX*stick.radius+'px,'+axisY*stick.radius+'px)'
+ if(stick.map){
+ skipClick=true
+ const halo=$('halo')
+ halo.style.display='block';halo.style.left=stick.left+'px';halo.style.top=stick.top+'px'
+ $('thumb').style.transform=transform
+ }else $('knob').style.transform=transform
+}
+function bindStick(el,map){
+ el.onpointerdown=e=>{
+ if(page!=='map'||stick||e.button!==0)return
+ const box=el.getBoundingClientRect()
+ if(map)skipClick=false
+ stick={id:e.pointerId,map,active:!map,x:map?e.clientX:box.left+box.width/2,y:map?e.clientY:box.top+box.height/2,
+ left:e.clientX-box.left,top:e.clientY-box.top,radius:map?38:box.width*.32}
+ el.setPointerCapture(e.pointerId)
+ if(!map){e.preventDefault();steer(e)}
+ }
+ el.onpointermove=steer
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
+ if(stick?.id!==e.pointerId)return
+ releaseStick()
+ }
+ el.oncontextmenu=e=>{if(page==='map')e.preventDefault()}
 }
 function installControls(){
  const pad=$('stick')
  if(!pad?.addEventListener)return
- pad.onpointerdown=e=>{
- if(padPointer!==null||e.button!==0)return
- e.preventDefault();padPointer=e.pointerId;pad.setPointerCapture(e.pointerId);steer(e)
- }
- pad.onpointermove=steer
- pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
- if(e.pointerId===padPointer){releaseDirection('pad');padPointer=null;updateControls()}
- }
- pad.oncontextmenu=e=>e.preventDefault()
- pad.onclick=e=>{if(e.detail===0&&e.target.dataset.d!==undefined){pressDirection('keyboardPad',+e.target.dataset.d);releaseDirection('keyboardPad')}}
+ bindStick(pad,false);bindStick(sea,true)
  $('pace').onclick=switchSpeed
  $('useSite').onclick=useNearby
  $('openPlan').onclick=()=>go('plan')
- window.addEventListener('blur',stopInput)
- document.addEventListener('visibilitychange',()=>{if(document.hidden){stopInput();previous=0}})
+ const halt=()=>{stopInput();savePosition();previous=0}
+ window.addEventListener('blur',halt)
+ window.addEventListener('pagehide',halt)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()})
 }
 window.onkeydown=e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
@@ -903,7 +990,7 @@ window.onkeyup=e=>{
  releaseDirection(k);runningKeys.delete(e.code||k)
 }
 
-let face=0,lastTile=null,viewX=0,viewY=0
+let face=0,viewX=0,viewY=0
 let s,b=null,page='home',msg='',path=[],actions=[],tick=0
 const slotKey=()=>['cala-v1','cala-v1-b','cala-v1-c'][slot]
 let checkpoint=null,selection=-1,screenTime=0,burst=null,unavailable=false
@@ -948,6 +1035,7 @@ function read(raw){
  v.records=Array.isArray(v.records)?v.records.filter(j=>int(j)&&j>=0&&j<10):[]
  v.victories=int(v.victories)&&v.victories>=0?v.victories:0
  if(v.layout!==5){if(v.x>=19||v.y>=12)throw Error('Posición inválida');v.x=3*v.x+1;v.y=3*v.y+1}
+ for(const key of ["ox","oy"])if(!Number.isFinite(v[key])||Math.abs(v[key])>.5)v[key]=0
  v.layout=5
  v.marks=[...new Set(Array.isArray(v.marks)?v.marks.filter(i=>int(i)&&i>=0&&i<90):[])]
  return v
@@ -960,7 +1048,7 @@ function start(i){
 }
 function heal(){for(let m of s.team)m.hp=max(m);s.nets=Math.max(s.nets,3);s.tea=Math.max(s.tea,1)}
 function world(str){resetWalk();chart=false;fx=null;burst=null;b=null;path=[];msg=str;page='map';render();save()}
-function go(p){resetWalk();chart=p==='plan';if(p==='team'&&page!=='options')selection=-1;page=p;path=[];render()}
+function go(p){if(page==='map'&&p!=='fight')savePosition();resetWalk();chart=p==='plan';if(p==='team'&&page!=='options')selection=-1;page=p;path=[];render()}
 const btn=(label,fn,cls='',off=false)=>'<button class="'+cls+'" '+(off?'disabled':'')+' onclick="actions['+(actions.push(fn)-1)+']()">'+label+'</button>'
 const pic=i=>'<canvas class=pic width=128 height=128 data-i="'+i+'"></canvas>'
 const info=str=>'<div class=box id=msg>'+str+'</div>'
@@ -1071,9 +1159,9 @@ function render(){
  else if(page==='rival')h=rivalIntro()
  else if(map){
  h=(s.depth?'<div class=choices>'+btn('‹ Puerto',()=>enter(0))+btn('Capítulo '+(s.z+1),()=>go('chapter'))+'</div>':'')+info(msg)+'<div class=row><div class=box>'+bar(current())+'</div><div class=box>◈ '+s.coins+' · '+s.nets+' lazos<small>'+task()+'</small></div></div><nav>'+
- btn('Equipo',()=>go('team'))+btn('Atlas',()=>go('dex'))+btn('Refugio',()=>{heal();s.x=10;s.y=19;lastTile=null;world('Descansaste en el refugio. Equipo recuperado.');go('shop')})+btn('Viaje',()=>go('travel'))+btn('Bitácora',()=>go('log'))+'</nav>'+
+ btn('Equipo',()=>go('team'))+btn('Atlas',()=>go('dex'))+btn('Refugio',()=>{heal();s.x=10;s.y=19;clearOffset();world('Descansaste en el refugio. Equipo recuperado.');go('shop')})+btn('Viaje',()=>go('travel'))+btn('Bitácora',()=>go('log'))+'</nav>'+
  '<div class=chips>'+btn('Guía',()=>go('guide'))+btn('Encargos'+(requests.some((r,i)=>r[2]()&&!s.records.includes(i))?' ●':''),()=>go('jobs'))+btn('Salón',()=>go('honors'))+btn(zoom?'Alejar':'Acercar',()=>{zoom=!zoom;preferences();render()})+'</div>'+
- (s.depth?'<small>Barco · Regresar &nbsp; ? · Testigo &nbsp; Rollo · Pista &nbsp; + · Alijo</small>':'')+'<small>Mantené una dirección para caminar. Deslizá el dedo para girar. Shift o X para correr · Z o espacio para interactuar · M para el plano.</small>'
+ (s.depth?'<small>Barco · Regresar &nbsp; ? · Testigo &nbsp; Rollo · Pista &nbsp; + · Alijo</small>':'')+'<small>Arrastrá sobre el mapa para moverte o tocá un destino para ir. WASD o flechas · Shift para correr · Z para interactuar.</small>'
  }else if(page==='chapter')h=story()
  else if(page==='log')h=logbook()
  else if(page==='challenge')h=challenge()
@@ -1124,7 +1212,7 @@ function render(){
 function goal(){return s.wins===5&&!s.finale?'Buscá al Alba en Bitácora':s.wins===5?(!s.crown?'Copa disponible en Viaje':s.dex.length<48?'Completá el atlas':s.sigils.length<5?'Buscá los cristales':'♛ Maestría total'):s.z<s.wins?'Viajá a '+zones[s.wins]:'Vencé a '+captains[s.z]+' en la torre'}
 function exportGame(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...s,duel:b?{...b,used:[...b.used].map(m=>s.team.indexOf(m))}:null})],{type:'application/json'}));a.download='Cala-Lumbre-'+(slot+1)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('file').onchange=async e=>{try{let v=read(await e.target.files[0].text());if(!s||confirm('¿Reemplazar la partida actual?')){s=v;checkpoint=recoverDuel(s.duel,s);delete s.duel;prepare();resume()}}catch{alert('Archivo de partida inválido.')}e.target.value=''}
-function travel(j){s.depth=0;s.z=j;s.x=10;s.y=19;prepare();world(zones[j]+' · '+goal())}
+function travel(j){s.depth=0;s.z=j;s.x=10;s.y=19;clearOffset();prepare();world(zones[j]+' · '+goal())}
 function swap(j){[s.team[0],s.team[j]]=[s.team[j],s.team[0]]}
 const cost=m=>12+m.l*3, bossLevel=j=>4+s.z*3+j
 function guards(){
@@ -1142,7 +1230,7 @@ function battle(mode,id,bonus=0){
 }
 function bEscape(){
  if(b.mode==='wild')return btn('Huir',()=>world('Te alejaste del encuentro.'))
- return btn('Retirarse',()=>{if(confirm('¿Terminar este duelo y regresar al refugio?')){heal();s.x=10;s.y=19;lastTile=null;world('Volviste al refugio. Podés reintentar el duelo.')}})
+ return btn('Retirarse',()=>{if(confirm('¿Terminar este duelo y regresar al refugio?')){heal();s.x=10;s.y=19;clearOffset();world('Volviste al refugio. Podés reintentar el duelo.')}})
 }
 function restore(m,h){m.hp=Math.min(max(m),m.hp+h)}
 function intent(){
@@ -1234,7 +1322,7 @@ function retaliate(log,shield=1){
  if(!a.hp){
  b.boost=0
  let j=s.team.slice(0,6).findIndex(m=>m.hp)
- if(j<0){heal();s.x=10;s.y=19;lastTile=null;return world('Perdiste el duelo. Tu equipo se recuperó en el refugio. Probá cambiar de líder.')}
+ if(j<0){heal();s.x=10;s.y=19;clearOffset();return world('Perdiste el duelo. Tu equipo se recuperó en el refugio. Probá cambiar de líder.')}
  swap(j);msg+=' Entra '+name(current())+'.'
  }
  go('fight')
@@ -1278,7 +1366,7 @@ function win(caught){
 }
 function ground(x,y){return !!tiles[y]?.[x]}
 function pathsFromPlayer(){
- const origin=motion?motion.y*W+motion.x:s.y*W+s.x
+ const origin=s.y*W+s.x
  let queue=[origin],prev=new Int16Array(W*H).fill(-1)
  prev[origin]=origin
  for(let n of queue)for(let k of [n+1,n-1,n+W,n-W]){
@@ -1299,8 +1387,7 @@ function reach(x,y){
  stopInput()
  path=steps
  if(!path.length){
- if(motion){motion.use=true;motion.auto=true}
- else if(sites.some(([a,b])=>a===x&&b===y))interact()
+ if(sites.some(([a,b])=>a===x&&b===y))interact()
  }
 }
 function destination(i){
@@ -1327,7 +1414,7 @@ function explore(i){
 }
 function warp(i){
  if(!found(i)||![9,10].includes(i))return
- ;[s.x,s.y]=sites[i];lastTile=null;explore(i)
+ ;[s.x,s.y]=sites[i];clearOffset();explore(i)
 }
 function plan(){
  let prev=pathsFromPlayer()
@@ -1346,7 +1433,7 @@ function interact(j=sites.findIndex(([x,y])=>x===s.x&&y===s.y)){
  if(!s.loot.includes(area())){s.loot.push(area());s.nets+=3;s.tea++;return world('Alijo del Alba · +3 lazos y un té.')}
  return world('El alijo está vacío.')
  }
- if(j===0){s.x=10;s.y=19;lastTile=null;heal();msg='Equipo recuperado.';save();go('shop')}
+ if(j===0){s.x=10;s.y=19;clearOffset();heal();msg='Equipo recuperado.';save();go('shop')}
  else if(j===1)go('intro')
  else if(j===2)go('rival')
  else if(j===3&&s.boxes.includes(s.z))world('El cofre ya está vacío.')
@@ -1356,7 +1443,7 @@ function interact(j=sites.findIndex(([x,y])=>x===s.x&&y===s.y)){
  else if(tiles[s.y][s.x]===1&&(s.y<9||noise(s.y*W+s.x)>.93)&&Math.random()<.14)battle('wild',locals()[Math.floor(Math.random()*4)])
  else save()
 }
-sea.onclick=e=>{if(finalePose){finalePose=null;paint(tick);return}let r=sea.getBoundingClientRect();let x=19*(e.clientX-r.left)/r.width,y=12*(e.clientY-r.top)/r.height;if(chart){
+sea.onclick=e=>{if(skipClick){skipClick=false;return}if(finalePose){finalePose=null;paint(tick);return}let r=sea.getBoundingClientRect();let x=19*(e.clientX-r.left)/r.width,y=12*(e.clientY-r.top)/r.height;if(chart){
  let i=sites.findIndex(([a,d])=>Math.hypot(x*3-a-.5,y*3-d-.5)<1.8)
  if(i>=0)return destination(i)
  let a=Math.floor(x*3),d=Math.floor(y*3)
@@ -1377,8 +1464,7 @@ function person(x,y,col){
  human(c,col==='#ffba54'?4+s.z:10,x,y+8,31)
 }
 function camera(t){
- const u=motion?Math.min(1,motion.elapsed/motion.duration):0
- const px=(s.x+(motion?.dx||0)*u)*20+10,py=(s.y+(motion?.dy||0)*u)*20+10
+ const u=gait%1,px=posX()*20+10,py=posY()*20+10
  const scale=zoom?1.65:1
  viewX=Math.min(W*20-380/scale,Math.max(0,px-190/scale))
  viewY=Math.min(H*20-240/scale,Math.max(0,py-120/scale))
@@ -1417,7 +1503,7 @@ function fullPlan(){
 function ranger(px,py,u,t){
  let walking=motion&&!reduced
  const arc=walking?Math.sin(Math.PI*u):0
- const fast=motion?.duration<.15
+ const fast=runMode||runningKeys.size
  const lift=arc*(fast?2.2:1.2)
  const lean=arc*(face===2?1:face===3?-1:alternate*.45)
  if(!reduced)for(let mark of trail){
@@ -1427,8 +1513,8 @@ function ranger(px,py,u,t){
  for(let d of [-1,1])R(mark.x+d*(2+6*k),mark.y-7*Math.sin(Math.PI*k),2,2,mark.grass?'#d8fa8c':'#fff2ca')
  c.restore()
  }
- if(lastTile&&Math.abs(lastTile[0]-s.x)+Math.abs(lastTile[1]-s.y)===1){
- const tx=(lastTile[0]+(s.x-lastTile[0])*u)*20+10,ty=(lastTile[1]+(s.y-lastTile[1])*u)*20+10
+ if(pet&&Math.hypot(pet.x-posX(),pet.y-posY())>.2){
+ const tx=pet.x*20+10,ty=pet.y*20+10
  O(tx,ty+6,7,2,'#11233660');articulated(c,current().i,tx,ty-4,21,tx>px,t)
  }
  O(px,py+7,8,2,'#11172f75')
@@ -1529,10 +1615,11 @@ function island(t){
  P(ink,x,y-19,x+8,y-9,x,y+1,x-8,y-9)
  P(s.sigils.includes(z)?cream:'#6dffff',x,y-16,x+5,y-9,x,y-2,x-5,y-9);R(x-2,y-12,2,5,'white')
  }
- for(let j=4;j<8;j++){let [x,y]=sites[j],id=locals()[j-4];O(x*20+10,y*20+17,9,3,dark);articulated(c,id,x*20+10,y*20+6,30,false,t+j*.21)
+ for(let j=4;j<8;j++){let [x,y]=sites[j],id=locals()[j-4];if(x<x0||x>x1||y<y0||y>y1)continue;O(x*20+10,y*20+17,9,3,dark);articulated(c,id,x*20+10,y*20+6,30,false,t+j*.21)
  if(!s.dex.includes(id)){O(x*20+19,y*20-3,3,3,ink);O(x*20+19,y*20-3,2,2,'#ffdb70')}}
  for(let i=9;i<15;i++){
  let [a,b]=sites[i],x=a*20+10,y=b*20+10
+ if(a<x0||a>x1||b<y0||b>y1)continue
  O(x,y+6,13,4,'#172e4566')
  if(i<=10){
  R(x-1,y-22,2,18,ink);R(x+1,y-22,10,6,found(i)?'#4ffff2':'#ff7153')
@@ -1561,11 +1648,18 @@ function island(t){
  if(s.depth===2||z===4){O(a,d,2,2,'#8dfaff44');R(a,d,1,1,cream)}
  else if(z>0)R(a,d,2,2,['','#ffefa6','#ffb258','#fafafa99'][z])
  }
- for(let [i,j] of path)O(i*20+10,j*20+10,2,2,cream)
+ if(autoAim){
+ const dx=autoAim.x*20+10-px,dy=autoAim.y*20+10-py,n=Math.ceil(Math.hypot(dx,dy)/13)
+ for(let k=1;k<=n;k++)O(px+dx*k/n,py+dy*k/n,1.5,1.5,cream)
+ }
+ for(let k=autoAim?.drop||0;k<path.length;k++){
+ const [i,j]=path[k]
+ if(i>=x0&&i<=x1&&j>=y0&&j<=y1)O(i*20+10,j*20+10,1.5,1.5,cream)
+ }
  ranger(px,py,u,t)
  c.restore()
  mini(px,py)
- if(path.length){R(299,54,78,14,ink);c.fillStyle=cream;c.font='bold 10px monospace';c.fillText(path.length+' pasos ×',306,65)}
+ if(path.length){R(299,54,78,14,ink);c.fillStyle=cream;c.font='bold 10px monospace';c.fillText('Frenar ×',311,65)}
 }
 function paint(t){
  if(page==='entry'&&s.dex.includes(detail))return studio(t)
@@ -1604,7 +1698,7 @@ function paint(t){
  }}
 let previous=0,paintedAt=-100,walkingFrame=false
 function frame(now){
- const dt=previous?Math.max(0,Math.min(.1,(now-previous)/1000)):0
+ const dt=previous?Math.max(0,Math.min(.065,(now-previous)/1000)):0
  previous=now
  if(!document.hidden){
  tick+=dt
